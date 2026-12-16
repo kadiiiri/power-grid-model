@@ -1,0 +1,7 @@
+{#- SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+
+SPDX-License-Identifier: MPL-2.0
+-#}
+{%- from "java/_string_enum.java.jinja" import string_enum -%}
+{{ string_enum("AttributeType", "An attribute of a grid component, e.g. p_from or u_pu.", all_attributes) }}
+

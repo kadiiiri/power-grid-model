@@ -1,6 +1,5 @@
 {
   "name": "input",
-  "include_guard": "INPUT",
   "classes": [
     {
       "name": "BaseInput",

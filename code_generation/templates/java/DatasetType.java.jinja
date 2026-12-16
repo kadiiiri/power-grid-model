@@ -1,0 +1,23 @@
+{#- SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+
+SPDX-License-Identifier: MPL-2.0
+-#}
+{%- from "java/_string_enum.java.jinja" import string_enum -%}
+{%- set extra -%}
+
+    /** The components that are deprecated in this dataset type. */
+    // TODO(mgovers): v2: remove
+    public java.util.Set<ComponentType> deprecatedComponents() {
+        return switch (this) {
+{%- for dataset_type, deprecated_components in deprecated_map.items() if deprecated_components %}
+            case {{ dataset_type | upper_snake_case }} -> java.util.EnumSet.of(
+{%- for component in deprecated_components %}
+                    ComponentType.{{ component | upper_snake_case }}{{ ");" if loop.last else "," }}
+{%- endfor %}
+{%- endfor %}
+            default -> java.util.EnumSet.noneOf(ComponentType.class);
+        };
+    }
+{% endset -%}
+{{ string_enum("DatasetType", "The type of a dataset in power grid model, e.g. input or update.", all_map.keys(), extra) }}
+

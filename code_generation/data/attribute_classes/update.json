@@ -1,6 +1,5 @@
 {
   "name": "update",
-  "include_guard": "UPDATE",
   "classes": [
     {
       "name": "BaseUpdate",

@@ -2,286 +2,131 @@
 #
 # SPDX-License-Identifier: MPL-2.0
 
-from collections import Counter
-from copy import deepcopy
+"""Generate code from the power-grid-model schema.
+
+    frontend (schema language) -> SchemaModel (meta_data.py) -> ResolvedModel (model.py) -> templates (targets.py)
+
+Without arguments, this regenerates the C, C++ and Python files in this repository.
+See README.md for the options.
+"""
+
+import argparse
+import re
+import sys
 from pathlib import Path
 
-from jinja2 import Environment, FileSystemLoader
-from meta_data import (
-    AllDatasetMapData,
-    AttributeClass,
-    DatasetMapData,
-    DatasetMetaData,
-    ErrorCodeData,
-    ErrorCodeMetaData,
-    ExceptionMappingData,
-)
-
-DATA_DIR = Path(__file__).parent / "data"
-TEMPLATE_DIR = Path(__file__).parent / "templates"
-OUTPUT_PATH = Path(__file__).parents[1]
-
-JINJA_ENV = Environment(loader=FileSystemLoader(TEMPLATE_DIR), autoescape=True)
+from frontends import DEFAULT_FRONTEND, frontend_names, get_frontend
+from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
+from model import ResolvedModel, resolve
+from targets import DEFAULT_TARGETS, TARGETS, TEMPLATE_DIR, Target
 
 
-def _data_type_nan(data_type: str):
-    if data_type == "ID":
-        return "na_IntID"
-    if data_type == "double" or "RealValue" in data_type:
-        return "nan"
-    if data_type == "IntS":
-        return "na_IntS"
-    return f"static_cast<{data_type}>(na_IntS)"
+def _words(name: str) -> list[str]:
+    return [word for word in re.split(r"[^0-9a-zA-Z]+", name) if word]
 
 
-def _categorize_error_codes(
-    error_codes: list[ErrorCodeData], level_n_bits: int, max_bits: int
-) -> dict[str, list[ErrorCodeData]]:
-    """Validate the error code hierarchy and group every top-level error code with all of its descendants.
-
-    The value of an error code at depth d is the value of its base type plus its index shifted by d bytes, e.g.
-    0x00010305 is index 1 under 0x00000305, which is index 3 under 0x00000005.
-    The numeric values are public contract, so any inconsistency is an error.
-    """
-    if level_n_bits <= 0 or max_bits <= 0 or max_bits % level_n_bits != 0:
-        raise ValueError(
-            f"error_code_max_bits ({max_bits}) must be a positive multiple of error_code_level_n_bits ({level_n_bits})"
-        )
-    max_depth = max_bits // level_n_bits
-    max_index = (1 << level_n_bits) - 1
-
-    by_name: dict[str, ErrorCodeData] = {}
-    depths: dict[str, int] = {}
-    roots: dict[str, str] = {}
-    names_by_value: dict[int, str] = {}
-    categories: dict[str, list[ErrorCodeData]] = {}
-
-    for error_code in error_codes:
-        name = error_code.name
-        if name in by_name:
-            raise ValueError(f"Duplicate error code name: {name}")
-
-        if error_code.base_type is None:
-            depth = 0
-            base_value = 0
-            roots[name] = name
-            min_index = 0
-        else:
-            base = by_name.get(error_code.base_type)
-            if base is None:
-                raise ValueError(
-                    f"Base type '{error_code.base_type}' of error code '{name}' must be declared before it"
-                )
-            depth = depths[base.name] + 1
-            base_value = int(base.value, 16)
-            roots[name] = roots[base.name]
-            min_index = 1
-
-        if depth >= max_depth:
-            raise ValueError(f"Error code '{name}' is nested too deeply (maximum depth is {max_depth})")
-        if not min_index <= error_code.index <= max_index:
-            raise ValueError(
-                f"Index {error_code.index} of error code '{name}' is out of range [{min_index}, {max_index}]"
-            )
-
-        value = int(error_code.value, 16)
-        if value >= 1 << max_bits:
-            raise ValueError(f"Value {error_code.value} of error code '{name}' exceeds {max_bits} bits")
-        expected_value = base_value | (error_code.index << (level_n_bits * depth))
-        if value != expected_value:
-            raise ValueError(
-                f"Value {error_code.value} of error code '{name}' does not match its hierarchy; "
-                f"expected 0x{expected_value:08X}"
-            )
-        if value in names_by_value:
-            raise ValueError(
-                f"Error codes '{names_by_value[value]}' and '{name}' have the same value {error_code.value}"
-            )
-
-        by_name[name] = error_code
-        depths[name] = depth
-        names_by_value[value] = name
-        categories.setdefault(roots[name], []).append(error_code)
-
-    return categories
+def _pascal_case(name: str) -> str:
+    """snake_case -> PascalCase, e.g. id_not_found -> IdNotFound."""
+    return "".join(word[:1].upper() + word[1:] for word in _words(name))
 
 
-def _validate_exception_mappings(exception_mappings: list[ExceptionMappingData], error_codes: list[ErrorCodeData]):
-    known_error_codes = {error_code.name for error_code in error_codes}
-    for mapping in exception_mappings:
-        if mapping.error_code not in known_error_codes:
-            raise ValueError(f"Exception '{mapping.exception}' is mapped to unknown error code '{mapping.error_code}'")
+def _upper_snake_case(name: str) -> str:
+    """snake_case -> UPPER_SNAKE_CASE, e.g. id_not_found -> ID_NOT_FOUND."""
+    return "_".join(word.upper() for word in _words(name))
 
 
-def _resolve_api_error_codes(error_codes: list[ErrorCodeData]) -> dict[str, ErrorCodeData]:
-    """Map each error code name to the nearest (self or ancestor) error code that is public in the C++ API."""
-    by_name = {error_code.name: error_code for error_code in error_codes}
-    api_error_codes = {}
-    for error_code in error_codes:
-        resolved = error_code
-        while not resolved.public:
-            if resolved.base_type is None:
-                raise ValueError(f"Non-public error code '{resolved.name}' must have a base type")
-            resolved = by_name[resolved.base_type]
-        api_error_codes[error_code.name] = resolved
-    return api_error_codes
+_ESCAPES = {"\\": "\\\\", '"': '\\"', "\n": "\\n", "\r": "\\r", "\t": "\\t"}
 
 
-class CodeGenerator:
-    all_classes: dict[str, AttributeClass]
-    base_output_path: Path
+def _string_literal(value: str, language: str = "c") -> str:
+    """Quote a string as a literal in a C-like language (C, C++, Java, Kotlin, Rust)."""
+    escaped = "".join(_ESCAPES.get(char, char) for char in value)
+    if language == "kotlin":
+        escaped = escaped.replace("$", "\\$")
+    return f'"{escaped}"'
 
-    def __init__(self, base_output_path: Path) -> None:
-        self.all_classes = {}
-        self.base_output_path = base_output_path
 
-    def render_template(self, template_path: Path, output_path: Path, **data):
-        # jinja expects a string, representing a relative path with forward slashes
-        template_path_str = str(template_path.relative_to(TEMPLATE_DIR)).replace("\\", "/")
-        template = JINJA_ENV.get_template(template_path_str)
+def make_environment() -> Environment:
+    # only HTML/XML templates would be escaped; there are none (some templates disable it with {% autoescape false %})
+    env = Environment(
+        loader=FileSystemLoader(TEMPLATE_DIR), autoescape=select_autoescape(("html", "xml")), undefined=StrictUndefined
+    )
+    env.filters["pascal_case"] = _pascal_case
+    env.filters["upper_snake_case"] = _upper_snake_case
+    env.filters["string_literal"] = _string_literal
+    return env
 
-        output = template.render(**data)
 
-        with output_path.open(mode="w", encoding="utf-8") as output_file:
-            output_file.write(output)
+def generate(model: ResolvedModel, targets: list[Target], output_dir: Path | None = None) -> list[Path]:
+    env = make_environment()
+    written: dict[Path, str] = {}
+    for target in targets:
+        output_root = output_dir if output_dir is not None else target.default_output_root
+        for template_spec in target.templates:
+            template = env.get_template(template_spec.template)
+            for name, context in model.contexts(template_spec.kind):
+                output_path = output_root / template_spec.output_path(name)
+                if output_path in written:
+                    raise ValueError(f"{output_path} is generated by both {written[output_path]} and {template_spec}")
+                written[output_path] = template_spec.template
+                output_path.parent.mkdir(parents=True, exist_ok=True)
+                print(f"Generating file: {output_path}")
+                with output_path.open(mode="w", encoding="utf-8") as output_file:
+                    output_file.write(template.render(**context))
+    return list(written)
 
-    def render_attribute_classes(self, template_path: Path, data_path: Path, output_path: Path):
-        with data_path.open() as data_file:
-            json_data = data_file.read()
-        dataset_meta_data: DatasetMetaData = DatasetMetaData.schema().loads(json_data)
-        # flatten attribute list
-        # assign full name
-        for attribute_class in dataset_meta_data.classes:
-            if attribute_class.is_template:
-                attribute_class.full_name = f"{attribute_class.name}<sym>"
-                attribute_class.specification_names = [
-                    f"{attribute_class.name}<symmetric_t>",
-                    f"{attribute_class.name}<asymmetric_t>",
-                    f"Sym{attribute_class.name}",
-                    f"Asym{attribute_class.name}",
-                ]
-            else:
-                attribute_class.full_name = attribute_class.name
-                attribute_class.specification_names = [attribute_class.name]
-            new_attribute_list = []
-            for attribute in attribute_class.attributes:
-                attribute.nan_value = _data_type_nan(attribute.data_type)
-                if isinstance(attribute.names, str):
-                    new_attribute_list.append(attribute)
-                else:
-                    # flatten list
-                    for name in attribute.names:
-                        new_attribute = deepcopy(attribute)
-                        new_attribute.names = name
-                        new_attribute_list.append(new_attribute)
-            attribute_class.attributes = new_attribute_list
-            # get full attribute
-            if attribute_class.base is not None:
-                base_class = next(filter(lambda x: x.name == attribute_class.base, dataset_meta_data.classes))
-                attribute_class.full_attributes = base_class.full_attributes + attribute_class.attributes
-                attribute_class.base_attributes = base_class.base_attributes.copy()
-                attribute_class.base_attributes[base_class.name] = base_class.full_attributes
-            else:
-                attribute_class.full_attributes = attribute_class.attributes
-                attribute_class.base_attributes = {}
-            # add to class dict
-            self.all_classes[attribute_class.name] = attribute_class
 
-        self.render_template(
-            template_path=template_path,
-            output_path=output_path,
-            classes=dataset_meta_data.classes,
-            include_guard=dataset_meta_data.include_guard,
-            name=dataset_meta_data.name,
-        )
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument(
+        "--frontend", choices=frontend_names(), default=DEFAULT_FRONTEND, help="schema language to read the model from"
+    )
+    parser.add_argument(
+        "--targets",
+        nargs="+",
+        choices=[*TARGETS, "all"],
+        default=DEFAULT_TARGETS,
+        help=f"languages to generate code for (default: {' '.join(DEFAULT_TARGETS)})",
+    )
+    parser.add_argument(
+        "--native",
+        nargs="+",
+        default=[],
+        metavar="LANGUAGE",
+        help="also run the schema tool's own code generator for these languages (if the frontend has one)",
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        help="write all output below this directory instead of the default location of each target",
+    )
+    parser.add_argument("--list", action="store_true", help="list the frontends and targets and exit")
+    args = parser.parse_args(argv)
 
-    def render_dataset_class_maps(self, template_path: Path, data_path: Path, output_path: Path):
-        with data_path.open() as data_file:
-            json_data = data_file.read()
-        dataset_meta_data: list[DatasetMapData] = AllDatasetMapData.schema().loads(json_data).all_datasets
+    if args.list:
+        print("frontends:")
+        for name in frontend_names():
+            frontend = get_frontend(name)
+            native = f" (native: {', '.join(frontend.native_languages)})" if frontend.native_languages else ""
+            print(f"  {name:12} {frontend.description}{native}")
+        print("targets:")
+        for target in TARGETS.values():
+            print(f"  {target.name:12} {target.description}{' (default)' if target.default else ''}")
+        return
 
-        # create list
-        all_map = {}
-        deprecated_map = {}
-        all_attributes = set()
-        for dataset in dataset_meta_data:
-            prefixes = ["sym_", "asym_"] if dataset.is_template else [""]
-            for prefix in prefixes:
-                all_components = {}
-                deprecated_components = []
-                for component in dataset.components:
-                    class_def: AttributeClass = self.all_classes[component.class_name]
-                    component_attributes = [attribute.names for attribute in class_def.full_attributes]
-                    all_attributes.update(component_attributes)
-                    for component_name in component.names:
-                        all_components[component_name] = component_attributes
-                        if component.deprecated:
-                            deprecated_components.append(component_name)
-                all_map[f"{prefix}{dataset.name}"] = all_components
-                deprecated_map[f"{prefix}{dataset.name}"] = deprecated_components
-        self.render_template(
-            template_path=template_path,
-            output_path=output_path,
-            all_map=all_map,
-            deprecated_map=deprecated_map,
-            all_attributes=sorted(all_attributes),
-        )
+    frontend = get_frontend(args.frontend)
+    target_names = list(TARGETS) if "all" in args.targets else args.targets
+    generate(resolve(frontend.load()), [TARGETS[name] for name in target_names], args.output_dir)
 
-    def render_error_codes(self, template_path: Path, data_path: Path, output_path: Path):
-        with data_path.open() as data_file:
-            json_data = data_file.read()
-        error_code_data: ErrorCodeMetaData = ErrorCodeMetaData.schema().loads(json_data)
-        error_codes = error_code_data.error_codes
-        error_code_categories = _categorize_error_codes(
-            error_codes, error_code_data.error_code_level_n_bits, error_code_data.error_code_max_bits
-        )
-        _validate_exception_mappings(error_code_data.exception_mappings, error_codes)
-        user_types = sorted(
-            {error_code.user_type for error_code in error_codes if error_code.user_type},
-            key=str.lower,
-        )
-        # a user type shared by several error codes (e.g. PowerGridError) cannot identify a single code
-        user_type_counts = Counter(error_code.user_type for error_code in error_codes)
-        named_error_codes = [
-            error_code
-            for error_code in error_codes
-            if error_code.user_type and error_code.public and user_type_counts[error_code.user_type] == 1
-        ]
-
-        self.render_template(
-            template_path=template_path,
-            output_path=output_path,
-            error_code_level_n_bits=error_code_data.error_code_level_n_bits,
-            error_code_max_bits=error_code_data.error_code_max_bits,
-            error_code_categories=error_code_categories,
-            error_codes=error_codes,
-            api_error_codes=_resolve_api_error_codes(error_codes),
-            named_error_codes=named_error_codes,
-            exception_mappings=error_code_data.exception_mappings,
-            user_types=user_types,
-        )
-
-    def code_gen(self):
-        render_funcs = {
-            "attribute_classes": self.render_attribute_classes,
-            "dataset_class_maps": self.render_dataset_class_maps,
-            "error_codes": self.render_error_codes,
-        }
-
-        # render attribute classes
-        for template_name, render_func in render_funcs.items():
-            for template_path in TEMPLATE_DIR.rglob(f"*{template_name}.*.jinja"):
-                # a template may prefix the data name, e.g. test_api_error_codes.cpp.jinja
-                output_prefix = template_path.name.split(template_name)[0]
-                output_suffix = template_path.with_suffix("").suffix
-                output_dir = template_path.parent.relative_to(TEMPLATE_DIR)
-                for data_path in DATA_DIR.glob(f"{template_name}/*.json"):
-                    output_name = f"{output_prefix}{data_path.with_suffix(output_suffix).name}"
-                    output_path = self.base_output_path / output_dir / output_name
-                    output_path.parent.mkdir(parents=True, exist_ok=True)
-                    print(f"Generating file: {output_path}")
-                    render_func(template_path=template_path, data_path=data_path, output_path=output_path)
+    if args.native:
+        if frontend.generate_native is None:
+            sys.exit(f"Frontend '{frontend.name}' has no native code generator")
+        unsupported = sorted(set(args.native) - set(frontend.native_languages))
+        if unsupported:
+            sys.exit(f"Frontend '{frontend.name}' cannot generate {unsupported}, only {frontend.native_languages}")
+        native_root = (args.output_dir or Path(__file__).parent / "build") / "native"
+        frontend.generate_native(args.native, native_root)
 
 
 if __name__ == "__main__":
-    CodeGenerator(OUTPUT_PATH).code_gen()
+    main()
