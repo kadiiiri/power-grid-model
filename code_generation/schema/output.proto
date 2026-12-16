@@ -1,0 +1,213 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+// Attribute classes of the output dataset: one message per class, holding only its own attributes.
+// See pgm_options.proto for the meaning of the options.
+syntax = "proto3";
+
+package pgm;
+
+import "pgm_options.proto";
+
+option (pgm.attribute_dataset) = "output";
+
+message BaseOutput {
+  // ID of the object
+  int32 id = 1;
+
+  // whether the object is energized
+  int32 energized = 2 [(pgm.cpp_type) = "IntS"];
+}
+
+message NodeOutput {
+  option (pgm.base) = "BaseOutput";
+  option (pgm.symmetry_template) = true;
+
+  // voltage magnitude and angle
+  repeated double u_pu = 1 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double u = 2 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double u_angle = 3 [(pgm.cpp_type) = "RealValue<sym>"];
+
+  // node injection
+  repeated double p = 4 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double q = 5 [(pgm.cpp_type) = "RealValue<sym>"];
+}
+
+message BranchOutput {
+  option (pgm.base) = "BaseOutput";
+  option (pgm.symmetry_template) = true;
+
+  // loading of the branch
+  double loading = 1;
+
+  // power flow at from-side
+  repeated double p_from = 2 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double q_from = 3 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double i_from = 4 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double s_from = 5 [(pgm.cpp_type) = "RealValue<sym>"];
+
+  // power flow at to-side
+  repeated double p_to = 6 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double q_to = 7 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double i_to = 8 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double s_to = 9 [(pgm.cpp_type) = "RealValue<sym>"];
+}
+
+message Branch3Output {
+  option (pgm.base) = "BaseOutput";
+  option (pgm.symmetry_template) = true;
+
+  // loading of the branch at side 1
+  double loading_1 = 1;
+
+  // loading of the branch at side 2
+  double loading_2 = 2;
+
+  // loading of the branch at side 3
+  double loading_3 = 3;
+
+  // loading of the branch
+  double loading = 4;
+
+  // power flow at side 1
+  repeated double p_1 = 5 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double q_1 = 6 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double i_1 = 7 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double s_1 = 8 [(pgm.cpp_type) = "RealValue<sym>"];
+
+  // power flow at side 2
+  repeated double p_2 = 9 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double q_2 = 10 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double i_2 = 11 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double s_2 = 12 [(pgm.cpp_type) = "RealValue<sym>"];
+
+  // power flow at side 3
+  repeated double p_3 = 13 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double q_3 = 14 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double i_3 = 15 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double s_3 = 16 [(pgm.cpp_type) = "RealValue<sym>"];
+}
+
+message ApplianceOutput {
+  option (pgm.base) = "BaseOutput";
+  option (pgm.symmetry_template) = true;
+
+  // power flow of the appliance
+  repeated double p = 1 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double q = 2 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double i = 3 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double s = 4 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double pf = 5 [(pgm.cpp_type) = "RealValue<sym>"];
+}
+
+message VoltageSensorOutput {
+  option (pgm.base) = "BaseOutput";
+  option (pgm.symmetry_template) = true;
+
+  // deviation between the measured value and calculated value
+  repeated double u_residual = 1 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double u_angle_residual = 2 [(pgm.cpp_type) = "RealValue<sym>"];
+}
+
+message PowerSensorOutput {
+  option (pgm.base) = "BaseOutput";
+  option (pgm.symmetry_template) = true;
+
+  // deviation between the measured value and calculated value
+  repeated double p_residual = 1 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double q_residual = 2 [(pgm.cpp_type) = "RealValue<sym>"];
+}
+
+message FaultOutput {
+  option (pgm.base) = "BaseOutput";
+
+}
+
+message FaultShortCircuitOutput {
+  option (pgm.base) = "BaseOutput";
+
+  // three phase short circuit current magnitude
+  repeated double i_f = 1 [(pgm.cpp_type) = "RealValue<asymmetric_t>"];
+
+  // three phase short circuit current angle
+  repeated double i_f_angle = 2 [(pgm.cpp_type) = "RealValue<asymmetric_t>"];
+}
+
+message NodeShortCircuitOutput {
+  option (pgm.base) = "BaseOutput";
+
+  // initial three phase line-to-ground short circuit voltage magnitude and angle
+  repeated double u_pu = 1 [(pgm.cpp_type) = "RealValue<asymmetric_t>"];
+  repeated double u = 2 [(pgm.cpp_type) = "RealValue<asymmetric_t>"];
+  repeated double u_angle = 3 [(pgm.cpp_type) = "RealValue<asymmetric_t>"];
+}
+
+message BranchShortCircuitOutput {
+  option (pgm.base) = "BaseOutput";
+
+  // initial three phase short circuit current flow at from-side
+  repeated double i_from = 1 [(pgm.cpp_type) = "RealValue<asymmetric_t>"];
+  repeated double i_from_angle = 2 [(pgm.cpp_type) = "RealValue<asymmetric_t>"];
+
+  // initial three phase short circuit current flow at to-side
+  repeated double i_to = 3 [(pgm.cpp_type) = "RealValue<asymmetric_t>"];
+  repeated double i_to_angle = 4 [(pgm.cpp_type) = "RealValue<asymmetric_t>"];
+}
+
+message Branch3ShortCircuitOutput {
+  option (pgm.base) = "BaseOutput";
+
+  // initial three phase short circuit current flow at side 1
+  repeated double i_1 = 1 [(pgm.cpp_type) = "RealValue<asymmetric_t>"];
+  repeated double i_1_angle = 2 [(pgm.cpp_type) = "RealValue<asymmetric_t>"];
+
+  // initial three phase short circuit current flow at side 2
+  repeated double i_2 = 3 [(pgm.cpp_type) = "RealValue<asymmetric_t>"];
+  repeated double i_2_angle = 4 [(pgm.cpp_type) = "RealValue<asymmetric_t>"];
+
+  // initial three phase short circuit current flow at side 3
+  repeated double i_3 = 5 [(pgm.cpp_type) = "RealValue<asymmetric_t>"];
+  repeated double i_3_angle = 6 [(pgm.cpp_type) = "RealValue<asymmetric_t>"];
+}
+
+message ApplianceShortCircuitOutput {
+  option (pgm.base) = "BaseOutput";
+
+  // initial three phase short circuit current flow of the appliance
+  repeated double i = 1 [(pgm.cpp_type) = "RealValue<asymmetric_t>"];
+  repeated double i_angle = 2 [(pgm.cpp_type) = "RealValue<asymmetric_t>"];
+}
+
+message SensorShortCircuitOutput {
+  option (pgm.base) = "BaseOutput";
+
+}
+
+message TransformerTapRegulatorOutput {
+  option (pgm.base) = "BaseOutput";
+
+  // result of regulated tap position
+  int32 tap_pos = 1 [(pgm.cpp_type) = "IntS"];
+}
+
+message VoltageRegulatorOutput {
+  option (pgm.base) = "BaseOutput";
+
+  // indicates whether voltage limits are violated
+  int32 limit_violated = 1 [(pgm.cpp_type) = "IntS"];
+}
+
+message RegulatorShortCircuitOutput {
+  option (pgm.base) = "BaseOutput";
+
+}
+
+message CurrentSensorOutput {
+  option (pgm.base) = "BaseOutput";
+  option (pgm.symmetry_template) = true;
+
+  // deviation between the measured value and calculated value
+  repeated double i_residual = 1 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double i_angle_residual = 2 [(pgm.cpp_type) = "RealValue<sym>"];
+}

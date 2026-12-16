@@ -1,0 +1,428 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+// Attribute classes of the input dataset: one message per class, holding only its own attributes.
+// See pgm_options.proto for the meaning of the options.
+syntax = "proto3";
+
+package pgm;
+
+import "pgm_options.proto";
+
+option (pgm.attribute_dataset) = "input";
+
+message BaseInput {
+  // ID of the object
+  int32 id = 1;
+}
+
+message NodeInput {
+  option (pgm.base) = "BaseInput";
+
+  // rated line-line voltage
+  double u_rated = 1;
+}
+
+message BranchInput {
+  option (pgm.base) = "BaseInput";
+
+  // node IDs to which this branch is connected at both sides
+  int32 from_node = 1;
+  int32 to_node = 2;
+
+  // whether the branch is connected at each side
+  int32 from_status = 3 [(pgm.cpp_type) = "IntS"];
+  int32 to_status = 4 [(pgm.cpp_type) = "IntS"];
+}
+
+message Branch3Input {
+  option (pgm.base) = "BaseInput";
+
+  // node IDs to which this branch3 is connected at three sides
+  int32 node_1 = 1;
+  int32 node_2 = 2;
+  int32 node_3 = 3;
+
+  // whether the branch is connected at each side
+  int32 status_1 = 4 [(pgm.cpp_type) = "IntS"];
+  int32 status_2 = 5 [(pgm.cpp_type) = "IntS"];
+  int32 status_3 = 6 [(pgm.cpp_type) = "IntS"];
+}
+
+message SensorInput {
+  option (pgm.base) = "BaseInput";
+
+  // ID of the measured object
+  int32 measured_object = 1;
+}
+
+message ApplianceInput {
+  option (pgm.base) = "BaseInput";
+
+  // node ID to which this appliance is connected
+  int32 node = 1;
+
+  // whether the appliance is connected
+  int32 status = 2 [(pgm.cpp_type) = "IntS"];
+}
+
+message LineInput {
+  option (pgm.base) = "BranchInput";
+
+  // positive sequence parameters
+  double r1 = 1;
+  double x1 = 2;
+  double c1 = 3;
+  double tan1 = 4;
+
+  // zero sequence parameters
+  double r0 = 5;
+  double x0 = 6;
+  double c0 = 7;
+  double tan0 = 8;
+
+  // rated current
+  double i_n = 9;
+}
+
+message AsymLineInput {
+  option (pgm.base) = "BranchInput";
+
+  // Lower triangle matrix values for R, X and C matrices
+  double r_aa = 1;
+  double r_ba = 2;
+  double r_bb = 3;
+  double r_ca = 4;
+  double r_cb = 5;
+  double r_cc = 6;
+  double r_na = 7;
+  double r_nb = 8;
+  double r_nc = 9;
+  double r_nn = 10;
+  double x_aa = 11;
+  double x_ba = 12;
+  double x_bb = 13;
+  double x_ca = 14;
+  double x_cb = 15;
+  double x_cc = 16;
+  double x_na = 17;
+  double x_nb = 18;
+  double x_nc = 19;
+  double x_nn = 20;
+  double c_aa = 21;
+  double c_ba = 22;
+  double c_bb = 23;
+  double c_ca = 24;
+  double c_cb = 25;
+  double c_cc = 26;
+  double c0 = 27;
+  double c1 = 28;
+
+  // rated current
+  double i_n = 29;
+}
+
+message GenericBranchInput {
+  option (pgm.base) = "BranchInput";
+
+  // positive sequence parameters
+  double r1 = 1;
+  double x1 = 2;
+  double g1 = 3;
+  double b1 = 4;
+
+  // off-nominal ratio, default = 1.0
+  double k = 5;
+
+  // angle shift in radian
+  double theta = 6;
+
+  // rated power for calculation of loading (optional)
+  double sn = 7;
+}
+
+message LinkInput {
+  option (pgm.base) = "BranchInput";
+
+}
+
+message TransformerInput {
+  option (pgm.base) = "BranchInput";
+
+  // rated voltage at both side
+  double u1 = 1;
+  double u2 = 2;
+
+  // rated power
+  double sn = 3;
+
+  // short circuit and open testing parameters
+  double uk = 4;
+  double pk = 5;
+  double i0 = 6;
+  double p0 = 7;
+  double i0_zero_sequence = 8;
+  double p0_zero_sequence = 9;
+
+  // winding type at each side
+  int32 winding_from = 10 [(pgm.cpp_type) = "WindingType"];
+  int32 winding_to = 11 [(pgm.cpp_type) = "WindingType"];
+
+  // clock number
+  int32 clock = 12 [(pgm.cpp_type) = "IntS"];
+
+  // side of tap changer
+  int32 tap_side = 13 [(pgm.cpp_type) = "BranchSide"];
+
+  // tap changer parameters
+  int32 tap_pos = 14 [(pgm.cpp_type) = "IntS"];
+  int32 tap_min = 15 [(pgm.cpp_type) = "IntS"];
+  int32 tap_max = 16 [(pgm.cpp_type) = "IntS"];
+  int32 tap_nom = 17 [(pgm.cpp_type) = "IntS"];
+
+  // size of each tap
+  double tap_size = 18;
+
+  // tap dependent short circuit parameters
+  double uk_min = 19;
+  double uk_max = 20;
+  double pk_min = 21;
+  double pk_max = 22;
+
+  // grounding information
+  double r_grounding_from = 23;
+  double x_grounding_from = 24;
+  double r_grounding_to = 25;
+  double x_grounding_to = 26;
+}
+
+message ThreeWindingTransformerInput {
+  option (pgm.base) = "Branch3Input";
+
+  // rated voltage at three sides
+  double u1 = 1;
+  double u2 = 2;
+  double u3 = 3;
+
+  // rated power at each side
+  double sn_1 = 4;
+  double sn_2 = 5;
+  double sn_3 = 6;
+
+  // short circuit and open testing parameters
+  double uk_12 = 7;
+  double uk_13 = 8;
+  double uk_23 = 9;
+  double pk_12 = 10;
+  double pk_13 = 11;
+  double pk_23 = 12;
+  double i0 = 13;
+  double p0 = 14;
+
+  // winding type at each side
+  int32 winding_1 = 15 [(pgm.cpp_type) = "WindingType"];
+  int32 winding_2 = 16 [(pgm.cpp_type) = "WindingType"];
+  int32 winding_3 = 17 [(pgm.cpp_type) = "WindingType"];
+
+  // clock numbers
+  int32 clock_12 = 18 [(pgm.cpp_type) = "IntS"];
+  int32 clock_13 = 19 [(pgm.cpp_type) = "IntS"];
+
+  // side of tap changer
+  int32 tap_side = 20 [(pgm.cpp_type) = "Branch3Side"];
+
+  // tap changer parameters
+  int32 tap_pos = 21 [(pgm.cpp_type) = "IntS"];
+  int32 tap_min = 22 [(pgm.cpp_type) = "IntS"];
+  int32 tap_max = 23 [(pgm.cpp_type) = "IntS"];
+  int32 tap_nom = 24 [(pgm.cpp_type) = "IntS"];
+
+  // size of each tap
+  double tap_size = 25;
+
+  // tap dependent short circuit parameters
+  double uk_12_min = 26;
+  double uk_12_max = 27;
+  double uk_13_min = 28;
+  double uk_13_max = 29;
+  double uk_23_min = 30;
+  double uk_23_max = 31;
+  double pk_12_min = 32;
+  double pk_12_max = 33;
+  double pk_13_min = 34;
+  double pk_13_max = 35;
+  double pk_23_min = 36;
+  double pk_23_max = 37;
+
+  // grounding information
+  double r_grounding_1 = 38;
+  double x_grounding_1 = 39;
+  double r_grounding_2 = 40;
+  double x_grounding_2 = 41;
+  double r_grounding_3 = 42;
+  double x_grounding_3 = 43;
+}
+
+message GenericLoadGenInput {
+  option (pgm.base) = "ApplianceInput";
+
+  // type of the load_gen
+  int32 type = 1 [(pgm.cpp_type) = "LoadGenType"];
+}
+
+message LoadGenInput {
+  option (pgm.base) = "GenericLoadGenInput";
+  option (pgm.symmetry_template) = true;
+
+  // specified active/reactive power
+  repeated double p_specified = 1 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double q_specified = 2 [(pgm.cpp_type) = "RealValue<sym>"];
+}
+
+message ShuntInput {
+  option (pgm.base) = "ApplianceInput";
+
+  // positive sequence admittance
+  double g1 = 1;
+  double b1 = 2;
+
+  // zero sequence admittance
+  double g0 = 3;
+  double b0 = 4;
+}
+
+message SourceInput {
+  option (pgm.base) = "ApplianceInput";
+
+  // reference voltage
+  double u_ref = 1;
+  double u_ref_angle = 2;
+
+  // short circuit capacity
+  double sk = 3;
+  double rx_ratio = 4;
+  double z01_ratio = 5;
+}
+
+message GenericVoltageSensorInput {
+  option (pgm.base) = "SensorInput";
+
+  // sigma of error margin of voltage measurement
+  double u_sigma = 1;
+}
+
+message VoltageSensorInput {
+  option (pgm.base) = "GenericVoltageSensorInput";
+  option (pgm.symmetry_template) = true;
+
+  // measured voltage magnitude and angle
+  repeated double u_measured = 1 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double u_angle_measured = 2 [(pgm.cpp_type) = "RealValue<sym>"];
+}
+
+message GenericPowerSensorInput {
+  option (pgm.base) = "SensorInput";
+
+  // type of measured terminal
+  int32 measured_terminal_type = 1 [(pgm.cpp_type) = "MeasuredTerminalType"];
+
+  // sigma of error margin of apparent power measurement
+  double power_sigma = 2;
+}
+
+message PowerSensorInput {
+  option (pgm.base) = "GenericPowerSensorInput";
+  option (pgm.symmetry_template) = true;
+
+  // measured active/reactive power
+  repeated double p_measured = 1 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double q_measured = 2 [(pgm.cpp_type) = "RealValue<sym>"];
+
+  // sigma of error margin of active/reactive power measurement
+  repeated double p_sigma = 3 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double q_sigma = 4 [(pgm.cpp_type) = "RealValue<sym>"];
+}
+
+message FaultInput {
+  option (pgm.base) = "BaseInput";
+
+  // whether the appliance is connected
+  int32 status = 1 [(pgm.cpp_type) = "IntS"];
+
+  // type of the fault
+  int32 fault_type = 2 [(pgm.cpp_type) = "FaultType"];
+
+  // phase(s) of the fault
+  int32 fault_phase = 3 [(pgm.cpp_type) = "FaultPhase"];
+
+  // ID of the faulty object
+  int32 fault_object = 4;
+
+  // short circuit impedance
+  double r_f = 5;
+  double x_f = 6;
+}
+
+message RegulatorInput {
+  option (pgm.base) = "BaseInput";
+
+  // ID of the regulated object
+  int32 regulated_object = 1;
+
+  // regulator enabled
+  int32 status = 2 [(pgm.cpp_type) = "IntS"];
+}
+
+message TransformerTapRegulatorInput {
+  option (pgm.base) = "RegulatorInput";
+
+  // control side of the (three winding) transformer
+  int32 control_side = 1 [(pgm.cpp_type) = "ControlSide"];
+
+  // voltage setpoint
+  double u_set = 2;
+
+  // voltage bandwidth
+  double u_band = 3;
+
+  // line drop compensation resistance
+  double line_drop_compensation_r = 4;
+
+  // line drop compensation reactance
+  double line_drop_compensation_x = 5;
+}
+
+message VoltageRegulatorInput {
+  option (pgm.base) = "RegulatorInput";
+
+  // reference voltage
+  double u_ref = 1;
+
+  // reactive power limits
+  double q_min = 2;
+  double q_max = 3;
+}
+
+message GenericCurrentSensorInput {
+  option (pgm.base) = "SensorInput";
+
+  // type of measured terminal
+  int32 measured_terminal_type = 1 [(pgm.cpp_type) = "MeasuredTerminalType"];
+
+  // type of angle measurement
+  int32 angle_measurement_type = 2 [(pgm.cpp_type) = "AngleMeasurementType"];
+
+  // sigma of error margin of current (angle) measurement
+  double i_sigma = 3;
+  double i_angle_sigma = 4;
+}
+
+message CurrentSensorInput {
+  option (pgm.base) = "GenericCurrentSensorInput";
+  option (pgm.symmetry_template) = true;
+
+  // measured current and current angle
+  repeated double i_measured = 1 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double i_angle_measured = 2 [(pgm.cpp_type) = "RealValue<sym>"];
+}

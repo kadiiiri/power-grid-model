@@ -1,0 +1,185 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+// Attribute classes of the update dataset: one message per class, holding only its own attributes.
+// See pgm_options.proto for the meaning of the options.
+syntax = "proto3";
+
+package pgm;
+
+import "pgm_options.proto";
+
+option (pgm.attribute_dataset) = "update";
+
+message BaseUpdate {
+  // ID of the object
+  int32 id = 1;
+}
+
+message BranchUpdate {
+  option (pgm.base) = "BaseUpdate";
+
+  // whether the branch is connected at each side
+  int32 from_status = 1 [(pgm.cpp_type) = "IntS"];
+  int32 to_status = 2 [(pgm.cpp_type) = "IntS"];
+}
+
+message Branch3Update {
+  option (pgm.base) = "BaseUpdate";
+
+  // whether the branch is connected at each side
+  int32 status_1 = 1 [(pgm.cpp_type) = "IntS"];
+  int32 status_2 = 2 [(pgm.cpp_type) = "IntS"];
+  int32 status_3 = 3 [(pgm.cpp_type) = "IntS"];
+}
+
+message ApplianceUpdate {
+  option (pgm.base) = "BaseUpdate";
+
+  // whether the appliance is connected
+  int32 status = 1 [(pgm.cpp_type) = "IntS"];
+}
+
+message TransformerUpdate {
+  option (pgm.base) = "BranchUpdate";
+
+  // tap changer parameters
+  int32 tap_pos = 1 [(pgm.cpp_type) = "IntS"];
+}
+
+message ThreeWindingTransformerUpdate {
+  option (pgm.base) = "Branch3Update";
+
+  // tap changer parameters
+  int32 tap_pos = 1 [(pgm.cpp_type) = "IntS"];
+}
+
+message LoadGenUpdate {
+  option (pgm.base) = "ApplianceUpdate";
+  option (pgm.symmetry_template) = true;
+
+  // specified active/reactive power
+  repeated double p_specified = 1 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double q_specified = 2 [(pgm.cpp_type) = "RealValue<sym>"];
+}
+
+message SourceUpdate {
+  option (pgm.base) = "ApplianceUpdate";
+
+  // reference voltage
+  double u_ref = 1;
+  double u_ref_angle = 2;
+
+  // short circuit capacity
+  double sk = 3;
+  double rx_ratio = 4;
+  double z01_ratio = 5;
+}
+
+message ShuntUpdate {
+  option (pgm.base) = "ApplianceUpdate";
+
+  // positive sequence admittance
+  double g1 = 1;
+  double b1 = 2;
+
+  // zero sequence admittance
+  double g0 = 3;
+  double b0 = 4;
+}
+
+message VoltageSensorUpdate {
+  option (pgm.base) = "BaseUpdate";
+  option (pgm.symmetry_template) = true;
+
+  // sigma of error margin of voltage measurement
+  double u_sigma = 1;
+
+  // measured voltage magnitude and angle
+  repeated double u_measured = 2 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double u_angle_measured = 3 [(pgm.cpp_type) = "RealValue<sym>"];
+}
+
+message PowerSensorUpdate {
+  option (pgm.base) = "BaseUpdate";
+  option (pgm.symmetry_template) = true;
+
+  // sigma of error margin of power measurement
+  double power_sigma = 1;
+
+  // measured active/reactive power
+  repeated double p_measured = 2 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double q_measured = 3 [(pgm.cpp_type) = "RealValue<sym>"];
+
+  // sigma of error margin of active/reactive power measurement
+  repeated double p_sigma = 4 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double q_sigma = 5 [(pgm.cpp_type) = "RealValue<sym>"];
+}
+
+message FaultUpdate {
+  option (pgm.base) = "BaseUpdate";
+
+  // whether the fault is connected
+  int32 status = 1 [(pgm.cpp_type) = "IntS"];
+
+  // type of the fault
+  int32 fault_type = 2 [(pgm.cpp_type) = "FaultType"];
+
+  // phase(s) of the fault
+  int32 fault_phase = 3 [(pgm.cpp_type) = "FaultPhase"];
+
+  // ID of the faulted object
+  int32 fault_object = 4;
+
+  // short circuit impedance
+  double r_f = 5;
+  double x_f = 6;
+}
+
+message RegulatorUpdate {
+  option (pgm.base) = "BaseUpdate";
+
+  // regulator enables
+  int32 status = 1 [(pgm.cpp_type) = "IntS"];
+}
+
+message TransformerTapRegulatorUpdate {
+  option (pgm.base) = "RegulatorUpdate";
+
+  // voltage setpoint
+  double u_set = 1;
+
+  // voltage bandwidth
+  double u_band = 2;
+
+  // line drop compensation resistance
+  double line_drop_compensation_r = 3;
+
+  // line drop compensation reactance
+  double line_drop_compensation_x = 4;
+}
+
+message VoltageRegulatorUpdate {
+  option (pgm.base) = "RegulatorUpdate";
+
+  // reference voltage
+  double u_ref = 1;
+
+  // reactive power limits
+  double q_min = 2;
+  double q_max = 3;
+}
+
+message CurrentSensorUpdate {
+  option (pgm.base) = "BaseUpdate";
+  option (pgm.symmetry_template) = true;
+
+  // sigma of error margin of current (angle) measurement
+  double i_sigma = 1;
+  double i_angle_sigma = 2;
+
+  // measured current and current angle
+  repeated double i_measured = 3 [(pgm.cpp_type) = "RealValue<sym>"];
+  repeated double i_angle_measured = 4 [(pgm.cpp_type) = "RealValue<sym>"];
+}

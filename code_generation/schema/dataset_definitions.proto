@@ -1,0 +1,121 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+// The datasets: one message per dataset, with one field per component (the field type is its attribute class).
+// See pgm_options.proto for the meaning of the options.
+syntax = "proto3";
+
+package pgm;
+
+import "input.proto";
+import "output.proto";
+import "pgm_options.proto";
+import "update.proto";
+
+message InputDataset {
+  option (pgm.dataset) = "input";
+
+  repeated NodeInput node = 1;
+  repeated LineInput line = 2;
+  repeated AsymLineInput asym_line = 3;
+  repeated LinkInput link = 4;
+  repeated GenericBranchInput generic_branch = 5;
+  repeated TransformerInput transformer = 6;
+  repeated TransformerTapRegulatorInput transformer_tap_regulator = 7;
+  repeated ThreeWindingTransformerInput three_winding_transformer = 8;
+  repeated LoadGenInput sym_load = 9;
+  repeated LoadGenInput sym_gen = 10;
+  repeated LoadGenInput asym_load = 11;
+  repeated LoadGenInput asym_gen = 12;
+  repeated VoltageRegulatorInput voltage_regulator = 13;
+  repeated ShuntInput shunt = 14;
+  repeated SourceInput source = 15;
+  repeated VoltageSensorInput sym_voltage_sensor = 16;
+  repeated VoltageSensorInput asym_voltage_sensor = 17;
+  repeated PowerSensorInput sym_power_sensor = 18;
+  repeated PowerSensorInput asym_power_sensor = 19;
+  repeated CurrentSensorInput sym_current_sensor = 20;
+  repeated CurrentSensorInput asym_current_sensor = 21;
+  repeated FaultInput fault = 22;
+}
+
+message OutputDataset {
+  option (pgm.dataset) = "output";
+  option (pgm.symmetry_template) = true;
+
+  repeated NodeOutput node = 1;
+  repeated BranchOutput line = 2;
+  repeated BranchOutput link = 3;
+  repeated BranchOutput transformer = 4;
+  repeated BranchOutput generic_branch = 5;
+  repeated BranchOutput asym_line = 6;
+  repeated TransformerTapRegulatorOutput transformer_tap_regulator = 7;
+  repeated Branch3Output three_winding_transformer = 8;
+  repeated ApplianceOutput sym_load = 9;
+  repeated ApplianceOutput sym_gen = 10;
+  repeated ApplianceOutput asym_load = 11;
+  repeated ApplianceOutput asym_gen = 12;
+  repeated ApplianceOutput shunt = 13;
+  repeated ApplianceOutput source = 14;
+  repeated VoltageRegulatorOutput voltage_regulator = 15;
+  repeated VoltageSensorOutput sym_voltage_sensor = 16;
+  repeated VoltageSensorOutput asym_voltage_sensor = 17;
+  repeated PowerSensorOutput sym_power_sensor = 18;
+  repeated PowerSensorOutput asym_power_sensor = 19;
+  repeated CurrentSensorOutput sym_current_sensor = 20;
+  repeated CurrentSensorOutput asym_current_sensor = 21;
+  repeated FaultOutput fault = 22 [deprecated = true];
+}
+
+message UpdateDataset {
+  option (pgm.dataset) = "update";
+
+  repeated BaseUpdate node = 1;
+  repeated BranchUpdate line = 2;
+  repeated BranchUpdate asym_line = 3;
+  repeated BranchUpdate link = 4;
+  repeated TransformerUpdate transformer = 5;
+  repeated TransformerTapRegulatorUpdate transformer_tap_regulator = 6;
+  repeated ThreeWindingTransformerUpdate three_winding_transformer = 7;
+  repeated LoadGenUpdate sym_load = 8;
+  repeated LoadGenUpdate sym_gen = 9;
+  repeated LoadGenUpdate asym_load = 10;
+  repeated LoadGenUpdate asym_gen = 11;
+  repeated VoltageRegulatorUpdate voltage_regulator = 12;
+  repeated ApplianceUpdate shunt = 13;
+  repeated SourceUpdate source = 14;
+  repeated VoltageSensorUpdate sym_voltage_sensor = 15;
+  repeated VoltageSensorUpdate asym_voltage_sensor = 16;
+  repeated PowerSensorUpdate sym_power_sensor = 17;
+  repeated PowerSensorUpdate asym_power_sensor = 18;
+  repeated CurrentSensorUpdate sym_current_sensor = 19;
+  repeated CurrentSensorUpdate asym_current_sensor = 20;
+  repeated FaultUpdate fault = 21;
+}
+
+message ScOutputDataset {
+  option (pgm.dataset) = "sc_output";
+
+  repeated NodeShortCircuitOutput node = 1;
+  repeated BranchShortCircuitOutput line = 2;
+  repeated BranchShortCircuitOutput link = 3;
+  repeated BranchShortCircuitOutput transformer = 4;
+  repeated BranchShortCircuitOutput asym_line = 5;
+  repeated Branch3ShortCircuitOutput three_winding_transformer = 6;
+  repeated ApplianceShortCircuitOutput sym_load = 7;
+  repeated ApplianceShortCircuitOutput sym_gen = 8;
+  repeated ApplianceShortCircuitOutput asym_load = 9;
+  repeated ApplianceShortCircuitOutput asym_gen = 10;
+  repeated ApplianceShortCircuitOutput shunt = 11;
+  repeated ApplianceShortCircuitOutput source = 12;
+  repeated RegulatorShortCircuitOutput transformer_tap_regulator = 13 [deprecated = true];
+  repeated RegulatorShortCircuitOutput voltage_regulator = 14 [deprecated = true];
+  repeated SensorShortCircuitOutput sym_voltage_sensor = 15 [deprecated = true];
+  repeated SensorShortCircuitOutput asym_voltage_sensor = 16 [deprecated = true];
+  repeated SensorShortCircuitOutput sym_power_sensor = 17 [deprecated = true];
+  repeated SensorShortCircuitOutput asym_power_sensor = 18 [deprecated = true];
+  repeated SensorShortCircuitOutput sym_current_sensor = 19 [deprecated = true];
+  repeated SensorShortCircuitOutput asym_current_sensor = 20 [deprecated = true];
+  repeated FaultShortCircuitOutput fault = 21;
+}

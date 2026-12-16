@@ -10,18 +10,52 @@ Generates the code that describes the power-grid-model data model (attribute cla
 attributes, enums and error codes) for every language from one source of truth.
 
 ```text
- schema sources          frontend            IR                   model.py              targets.py + templates/
- (JSON, LinkML, ...) --> frontends/*.py --> SchemaModel -------> ResolvedModel ------> C | C++ | Python | Java | Kotlin | Rust
-                                            (meta_data.py)       (validated, derived)
+ schema/*.proto  frontend            IR              model.py              targets.py + templates/
+ (protobuf) ---> frontends/*.py ---> SchemaModel --> ResolvedModel ------> C | C++ | Python | Java | Kotlin | Rust
+                                     (meta_data.py)  (validated, derived)
 ```
 
-* **Frontends** (`frontends/`) read a schema language and produce a `SchemaModel`, the tool-agnostic intermediate
-  representation in `meta_data.py`. A frontend may also expose the schema tool's own code generators ("native"
-  generation, e.g. `protoc --java_out`), but the files this repository uses never depend on them.
+* **Frontends** (`frontends/`) read a schema language (currently only protobuf) and produce a `SchemaModel`, the
+  tool-agnostic intermediate representation in `meta_data.py`. A frontend may also expose the schema tool's own code
+  generators ("native" generation, e.g. `protoc --java_out`), but the files this repository uses never depend on them.
 * **The model** (`model.py`) validates the `SchemaModel` (error code hierarchy, base classes, references between
   datasets and classes, ...) and derives everything the templates need. It knows nothing about schema languages.
 * **Targets** (`targets.py`) list, per language, which Jinja templates (`templates/`) are rendered with which part of
   the model and where the output goes.
+
+## The schema
+
+The source of truth is the [Protocol Buffers](https://protobuf.dev) schema in `schema/`. Protobuf only describes the
+data model here: nothing is serialized with it, and the field numbers it requires carry no meaning (number the fields
+of a message sequentially).
+
+| File                                          | Contents                                                       |
+| --------------------------------------------- | -------------------------------------------------------------- |
+| `pgm_options.proto`                           | custom options for what protobuf cannot express (see comments) |
+| `input.proto`, `output.proto`, `update.proto` | attribute classes of one attribute dataset each                |
+| `dataset_definitions.proto`                   | the datasets (messages with the option `dataset`)              |
+| `error_codes.proto`                           | `enum ErrorCode`, its options and the exception mappings       |
+
+Everything is listed in the order of the schema files, which is the order of the generated code.
+
+* **Attribute classes** are messages that list only their own attributes; the base class is the option
+  `(pgm.base) = "BaseInput"` and `(pgm.symmetry_template) = true` marks a class templated on the symmetry.
+* **Attributes** are fields. A `double` field is a C++ `double` and an `int32` field is an `ID`; every other C++ type is
+  given with `[(pgm.cpp_type) = "..."]` on an `int32` (`IntS` and the int8 enums of the core, e.g. `WindingType`) or a
+  `repeated double` (`RealValue<sym>`, `RealValue<asymmetric_t>`) field.
+  The `//` comment above a field is its description. Fields directly below each other (without an empty line) may share
+  the comment of the first one, e.g. `from_node` and `to_node`.
+* **Datasets** are messages with the option `(pgm.dataset) = "input"`. Each field is a component, e.g.
+  `repeated LoadGenInput sym_load = 9;`, its type is the attribute class; `[deprecated = true]` marks a deprecated
+  component.
+* **Error codes** are the values of `enum ErrorCode`, with the `//` comment above them as description. The option
+  `(error) = {base_type: data_error, user_type: "ConflictID"}` gives the base type and the exception type of the
+  bindings, `internal: true` hides an error code from the C++ API. The value must match the hierarchy (one byte per
+  level, see the comment of the enum); the index of the C API is derived from it. Exception mappings are file options
+  `option (exception_mapping) = {exception: "ConflictID", error_code: conflict_id};`, in their own order.
+
+`protoc` checks the references between messages, enum values and options. `model.py` checks the rest (base classes,
+error code hierarchy, duplicate attributes, ...).
 
 ## Usage
 
@@ -40,9 +74,15 @@ uv run code_generation/code_gen.py --targets java kotlin rust
 # generate everything into a separate directory, e.g. to compare two frontends
 uv run code_generation/code_gen.py --targets all --output-dir /tmp/generated
 
-# also run the schema tool's own generators, if the frontend has any
-uv run code_generation/code_gen.py --native java kotlin
+# also run protoc's own generators (cpp, java, kotlin, python, rust) into code_generation/build/native/<language>
+PROTOC=/path/to/protoc uv run code_generation/code_gen.py --native java kotlin
 ```
+
+Reading the schema only needs the Python packages `protobuf` and `grpcio-tools` (which contains a protoc that can
+compile the schema). Native generation needs the full `protoc` (from the
+[protobuf releases](https://github.com/protocolbuffers/protobuf/releases)) on the `PATH` or in `PROTOC`. It produces
+protobuf message classes of the schema: the files of this repository do not use them. The Rust generator of protoc is
+experimental and its code needs the upb-based `protobuf` crate.
 
 ## Targets
 
@@ -102,3 +142,4 @@ in `frontends/__init__.py`. Besides the attribute classes, datasets and error co
 attributes use as data type (with the names of the public Python API and the values of the C++ core) and which
 `IntS` attributes are booleans. Order matters: the generated code lists everything in the order of the `SchemaModel`.
 A new frontend is correct if `code_gen.py --frontend <name>` leaves the repository unchanged.
+The protobuf frontend (`frontends/protobuf_frontend.py`) is the default and the only one.
