@@ -1,0 +1,151 @@
+# SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# base and uri repeat what typeof implies: several LinkML generators (gen-typescript, gen-golang, gen-cpp-header,
+# gen-sqlddl) do not resolve typeof and would otherwise not know the type. For the same reason the int8 enumerations
+# below do not derive from a common int8 type.
+
+id: https://github.com/PowerGridModel/power-grid-model/schema/types
+name: power_grid_model_types
+title: Attribute types
+description: >-
+  The types of the attributes of the attribute classes. Each type is a LinkML type (typeof) for the generic
+  generators, plus the exact C++ spelling in the power-grid-model core (annotation cpp_type), which is what the
+  generated C++ code uses. Attributes of LinkML's built-in type double are a C++ double.
+prefixes:
+  linkml: https://w3id.org/linkml/
+  pgm: https://github.com/PowerGridModel/power-grid-model/schema/
+default_prefix: pgm
+imports:
+  - linkml:types
+
+types:
+  ID:
+    typeof: integer
+    base: int
+    uri: xsd:integer
+    description: ID of a component (int32_t).
+    minimum_value: -2147483648
+    maximum_value: 2147483647
+    annotations:
+      cpp_type: ID
+
+  IntS:
+    typeof: integer
+    base: int
+    uri: xsd:integer
+    description: Small integer (int8_t), e.g. a status or a tap position.
+    minimum_value: -128
+    maximum_value: 127
+    annotations:
+      cpp_type: IntS
+
+  RealValue:
+    typeof: double
+    base: float
+    uri: xsd:double
+    description: >-
+      Real value that depends on the symmetry of the calculation: one double for symmetric calculations, and one
+      double per phase (3) for asymmetric calculations. Only used in classes that are templated on the symmetry.
+    annotations:
+      cpp_type: RealValue<sym>
+
+  AsymRealValue:
+    typeof: double
+    base: float
+    uri: xsd:double
+    description: One double per phase (3), regardless of the symmetry of the calculation.
+    annotations:
+      cpp_type: RealValue<asymmetric_t>
+
+  # Enumerations of the C++ core, stored as int8_t. Their values are defined in C++ (enum.hpp), not here.
+  WindingType:
+    typeof: integer
+    base: int
+    uri: xsd:integer
+    description: Winding type of a transformer (int8_t enumeration).
+    minimum_value: -128
+    maximum_value: 127
+    annotations:
+      cpp_type: WindingType
+
+  MeasuredTerminalType:
+    typeof: integer
+    base: int
+    uri: xsd:integer
+    description: Type of the terminal measured by a sensor (int8_t enumeration).
+    minimum_value: -128
+    maximum_value: 127
+    annotations:
+      cpp_type: MeasuredTerminalType
+
+  FaultType:
+    typeof: integer
+    base: int
+    uri: xsd:integer
+    description: Type of a fault (int8_t enumeration).
+    minimum_value: -128
+    maximum_value: 127
+    annotations:
+      cpp_type: FaultType
+
+  FaultPhase:
+    typeof: integer
+    base: int
+    uri: xsd:integer
+    description: Phase(s) of a fault (int8_t enumeration).
+    minimum_value: -128
+    maximum_value: 127
+    annotations:
+      cpp_type: FaultPhase
+
+  BranchSide:
+    typeof: integer
+    base: int
+    uri: xsd:integer
+    description: Side of a branch (int8_t enumeration).
+    minimum_value: -128
+    maximum_value: 127
+    annotations:
+      cpp_type: BranchSide
+
+  Branch3Side:
+    typeof: integer
+    base: int
+    uri: xsd:integer
+    description: Side of a three-winding branch (int8_t enumeration).
+    minimum_value: -128
+    maximum_value: 127
+    annotations:
+      cpp_type: Branch3Side
+
+  LoadGenType:
+    typeof: integer
+    base: int
+    uri: xsd:integer
+    description: Type of a load or generator, e.g. constant power or constant impedance (int8_t enumeration).
+    minimum_value: -128
+    maximum_value: 127
+    annotations:
+      cpp_type: LoadGenType
+
+  ControlSide:
+    typeof: integer
+    base: int
+    uri: xsd:integer
+    description: Control side of a transformer tap regulator (int8_t enumeration).
+    minimum_value: -128
+    maximum_value: 127
+    annotations:
+      cpp_type: ControlSide
+
+  AngleMeasurementType:
+    typeof: integer
+    base: int
+    uri: xsd:integer
+    description: Whether a current angle is measured locally or globally (int8_t enumeration).
+    minimum_value: -128
+    maximum_value: 127
+    annotations:
+      cpp_type: AngleMeasurementType

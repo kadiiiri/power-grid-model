@@ -1,0 +1,386 @@
+# SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+#
+# SPDX-License-Identifier: MPL-2.0
+
+id: https://github.com/PowerGridModel/power-grid-model/schema/error_codes
+name: power_grid_model_error_codes
+title: Error codes
+description: The error codes of the C API and the exceptions of the C++ core that report them.
+prefixes:
+  linkml: https://w3id.org/linkml/
+  pgm: https://github.com/PowerGridModel/power-grid-model/schema/
+default_prefix: pgm
+imports:
+  - linkml:types
+
+enums:
+  ErrorCode:
+    description: >-
+      Error codes of the C API, in declaration order. Error codes form a hierarchy (is_a): each level takes
+      level_n_bits bits of the max_bits-bit code, so the code of an error is the code of its base type plus its index
+      within that base type, shifted by level_n_bits times its depth. E.g. 0x00010305 is index 1 under
+      component_data_error (0x00000305), which is index 3 under data_error (0x00000005).
+    comments:
+      - 'annotation value: the code as a hexadecimal literal (the index is derived from it)'
+      - 'annotation user_type: the exception type that the language bindings raise for it'
+      - 'annotation public: false if the C++ API exposes the error as its nearest public base type instead'
+    annotations:
+      level_n_bits: 8
+      max_bits: 32
+    permissible_values:
+      no_error:
+        description: No error occurred.
+        annotations:
+          value: "0x00000000"
+      regular_error:
+        description: Generic power grid error.
+        annotations:
+          value: "0x00000001"
+          user_type: PowerGridError
+      batch_error:
+        description: Error occurs in batch calculation.
+        annotations:
+          value: "0x00000002"
+          user_type: PowerGridBatchError
+      serialization_error:
+        description: Error occurs during (de-)serialization.
+        annotations:
+          value: "0x00000003"
+          user_type: PowerGridSerializationError
+      dataset_error:
+        description: Error occurs during dataset handling.
+        annotations:
+          value: "0x00000004"
+          user_type: PowerGridDatasetError
+      data_error:
+        description: There was a problem with the contents of the provided data.
+        annotations:
+          value: "0x00000005"
+          user_type: PowerGridDataError
+      conflict_id:
+        is_a: data_error
+        description: Conflicting IDs found.
+        annotations:
+          value: "0x00000105"
+          user_type: ConflictID
+      id_not_found:
+        is_a: data_error
+        description: A reference to a non-existent ID was provided.
+        annotations:
+          value: "0x00000205"
+          user_type: IDNotFound
+      component_data_error:
+        is_a: data_error
+        description: A component data error was found.
+        annotations:
+          value: "0x00000305"
+          user_type: PowerGridComponentDataError
+      conflict_voltage:
+        is_a: component_data_error
+        description: There is a conflicting voltage.
+        annotations:
+          value: "0x00010305"
+          user_type: ConflictVoltage
+      invalid_transformer_clock:
+        is_a: component_data_error
+        description: Invalid transformer clock found.
+        annotations:
+          value: "0x00020305"
+          user_type: InvalidTransformerClock
+      invalid_short_circuit_phase_or_type:
+        is_a: component_data_error
+        description: Invalid (combination of) short circuit types and phase(s) provided.
+        annotations:
+          value: "0x00030305"
+          user_type: InvalidShortCircuitPhaseOrType
+      multi_component_data_error:
+        is_a: data_error
+        description: A data error was found that affects multiple components.
+        annotations:
+          value: "0x00000405"
+          user_type: PowerGridMultiComponentDataError
+      id_wrong_type:
+        is_a: multi_component_data_error
+        description: A referenced ID points to a component that cannot be referenced here.
+        annotations:
+          value: "0x00010405"
+          user_type: IDWrongType
+      invalid_measured_object:
+        is_a: multi_component_data_error
+        description: A provided measured object is invalid.
+        annotations:
+          value: "0x00020405"
+          user_type: InvalidMeasuredObject
+      invalid_regulated_object:
+        is_a: multi_component_data_error
+        description: A provided regulated object is invalid.
+        annotations:
+          value: "0x00030405"
+          user_type: InvalidRegulatedObject
+      duplicatively_regulated_object:
+        is_a: multi_component_data_error
+        description: A regulated object is regulated by multiple sources.
+        annotations:
+          value: "0x00040405"
+          user_type: DuplicativelyRegulatedObject
+      conflicting_voltage_regulator_u_ref:
+        is_a: multi_component_data_error
+        description: Conflicting voltage regulator Uref found.
+        annotations:
+          value: "0x00050405"
+          user_type: ConflictingVoltageRegulatorURef
+      unsupported_voltage_regulator_source_combination:
+        is_a: multi_component_data_error
+        description: Cannot regulate nodes with both a source and a voltage regulated load/generator.
+        annotations:
+          value: "0x00060405"
+          user_type: UnsupportedVoltageRegulatorSourceCombinationError
+      conflicting_angle_measurement_type:
+        is_a: multi_component_data_error
+        description: Different current angle measurement types on the same node are not supported.
+        annotations:
+          value: "0x00070405"
+          user_type: ConflictingAngleMeasurementType
+      unsupported_regulator_combination:
+        is_a: multi_component_data_error
+        description: The combination of voltage regulators and transformer tap regulators is not supported in the same model.
+        annotations:
+          value: "0x00080405"
+          user_type: UnsupportedRegulatorCombinationError
+      unsupported_load_gen_type_for_voltage_regulator:
+        is_a: multi_component_data_error
+        description: Unsupported load_gen type for voltage regulators.
+        annotations:
+          value: "0x00090405"
+          user_type: UnsupportedLoadGenTypeForVoltageRegulator
+      bad_data_enum_value:
+        is_a: data_error
+        description: An enum data attribute is not valid.
+        annotations:
+          value: "0x00000505"
+          user_type: BadDataEnumValue
+      calculation_error:
+        description: Error occurs during the actual calculation.
+        annotations:
+          value: "0x00000006"
+          user_type: PowerGridCalculationError
+      sparse_matrix_error:
+        is_a: calculation_error
+        description: Attempting to invert a non-invertible matrix.
+        annotations:
+          value: "0x00000106"
+          user_type: SparseMatrixError
+      iteration_diverge:
+        is_a: calculation_error
+        description: Unable to iteratively converge to an optimum within the set number of iterations and precision.
+        annotations:
+          value: "0x00000206"
+          user_type: IterationDiverge
+      not_observable:
+        is_a: calculation_error
+        description: Attempting to solve a non-observable system.
+        annotations:
+          value: "0x00000306"
+          user_type: NotObservableError
+      max_iteration_reached:
+        is_a: calculation_error
+        description: Maximum number of iterations reached.
+        annotations:
+          value: "0x00000406"
+          user_type: MaxIterationReached
+      automatic_tap_calculation_error:
+        is_a: calculation_error
+        description: Automatic tap changer attempts to control the source side for automatic tap changing calculation.
+        annotations:
+          value: "0x00000506"
+          user_type: AutomaticTapCalculationError
+      illegal_operation:
+        description: An illegal operation was attempted to the C API, such as accessing a null pointer.
+        annotations:
+          value: "0x00000007"
+          user_type: PowerGridIllegalOperationError
+      bad_request:
+        description: A bad request was attempted to the C API, such as providing the wrong dataset type.
+        annotations:
+          value: "0x00000008"
+          user_type: PowerGridBadRequest
+      experimental_feature:
+        is_a: bad_request
+        description: An experimental feature was used but experimental features are not enabled.
+        annotations:
+          value: "0x00000108"
+          user_type: ExperimentalFeature
+      invalid_arguments:
+        is_a: bad_request
+        description: A (combination of) input arguments is not valid.
+        annotations:
+          value: "0x00000208"
+          user_type: InvalidArguments
+      bad_request_enum_value:
+        is_a: invalid_arguments
+        description: An enum argument is not valid.
+        annotations:
+          value: "0x00010208"
+          user_type: BadRequestEnumValue
+      invalid_calculation_method:
+        is_a: bad_request
+        description: Invalid calculation method provided.
+        annotations:
+          value: "0x00000308"
+          user_type: InvalidCalculationMethod
+      not_implemented:
+        description: The functionality is either not supported or not yet implemented.
+        annotations:
+          value: "0x00000009"
+          user_type: PowerGridNotImplementedError
+      internal_error:
+        description: There was an internal error.
+        annotations:
+          value: "0x0000000A"
+          user_type: PowerGridInternalError
+      unreachable_hit:
+        is_a: internal_error
+        description: Supposedly unreachable code was hit. This is always a bug in PGM. Please file a bug report.
+        annotations:
+          value: "0x0000010A"
+          user_type: PowerGridUnreachableHitError
+      tap_search_strategy_incompatible:
+        is_a: unreachable_hit
+        description: Search method is incompatible with optimization strategy. This is always a bug in PGM. Please file a bug report.
+        annotations:
+          value: "0x0001010A"
+          user_type: TapSearchStrategyIncompatibleError
+          public: false
+      bad_internal_enum_value:
+        is_a: unreachable_hit
+        description: Bad internal enum value error encountered. This is always a bug in PGM. Please file a bug report.
+        annotations:
+          value: "0x0002010A"
+          user_type: BadInternalEnumValue
+          public: false
+      unknown_error:
+        description: An unknown error occurred.
+        annotations:
+          value: "0x000000FF"
+          user_type: PowerGridUnknownError
+
+  CoreException:
+    description: >-
+      The exception types of the C++ core, each with the error code that it reports (annotation error_code).
+      Several exceptions may report the same error code. This mapping is public contract and checked at compile
+      time; the generated checks follow the order declared here.
+    permissible_values:
+      BatchCalculationError:
+        annotations:
+          error_code: batch_error
+      SerializationError:
+        annotations:
+          error_code: serialization_error
+      DatasetError:
+        annotations:
+          error_code: dataset_error
+      CalculationError:
+        annotations:
+          error_code: calculation_error
+      InvalidArguments:
+        annotations:
+          error_code: invalid_arguments
+      BadRequestEnumValueError:
+        annotations:
+          error_code: bad_request_enum_value
+      InvalidCalculationMethod:
+        annotations:
+          error_code: invalid_calculation_method
+      TapSearchStrategyIncompatibleError:
+        annotations:
+          error_code: tap_search_strategy_incompatible
+      ConflictID:
+        annotations:
+          error_code: conflict_id
+      IDNotFound:
+        annotations:
+          error_code: id_not_found
+      Idx2DNotFound:
+        annotations:
+          error_code: id_not_found
+      IDWrongType:
+        annotations:
+          error_code: id_wrong_type
+      InvalidMeasuredObject:
+        annotations:
+          error_code: invalid_measured_object
+      InvalidMeasuredTerminalType:
+        annotations:
+          error_code: invalid_measured_object
+      InvalidRegulatedObject:
+        annotations:
+          error_code: invalid_regulated_object
+      DuplicativelyRegulatedObject:
+        annotations:
+          error_code: duplicatively_regulated_object
+      ConflictVoltage:
+        annotations:
+          error_code: conflict_voltage
+      InvalidTransformerClock:
+        annotations:
+          error_code: invalid_transformer_clock
+      InvalidShortCircuitType:
+        annotations:
+          error_code: invalid_short_circuit_phase_or_type
+      InvalidShortCircuitPhases:
+        annotations:
+          error_code: invalid_short_circuit_phase_or_type
+      InvalidShortCircuitPhaseOrType:
+        annotations:
+          error_code: invalid_short_circuit_phase_or_type
+      AutomaticTapCalculationError:
+        annotations:
+          error_code: automatic_tap_calculation_error
+      BadDataEnumValueError:
+        annotations:
+          error_code: bad_data_enum_value
+      ConflictingAngleMeasurementType:
+        annotations:
+          error_code: conflicting_angle_measurement_type
+      ConflictingVoltageRegulatorURef:
+        annotations:
+          error_code: conflicting_voltage_regulator_u_ref
+      UnsupportedRegulatorCombinationError:
+        annotations:
+          error_code: unsupported_regulator_combination
+      UnsupportedLoadGenTypeForVoltageRegulator:
+        annotations:
+          error_code: unsupported_load_gen_type_for_voltage_regulator
+      UnsupportedVoltageRegulatorSourceCombinationError:
+        annotations:
+          error_code: unsupported_voltage_regulator_source_combination
+      SparseMatrixError:
+        annotations:
+          error_code: sparse_matrix_error
+      IterationDiverge:
+        annotations:
+          error_code: iteration_diverge
+      NotObservableError:
+        annotations:
+          error_code: not_observable
+      MaxIterationReached:
+        annotations:
+          error_code: max_iteration_reached
+      NotImplementedError:
+        annotations:
+          error_code: not_implemented
+      ExperimentalFeature:
+        annotations:
+          error_code: experimental_feature
+      UnreachableHit:
+        annotations:
+          error_code: unreachable_hit
+      BadInternalEnumValueError:
+        annotations:
+          error_code: bad_internal_enum_value
+      IllegalOperationError:
+        annotations:
+          error_code: illegal_operation
+      BadRequest:
+        annotations:
+          error_code: bad_request

@@ -1,0 +1,222 @@
+# SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+#
+# SPDX-License-Identifier: MPL-2.0
+
+"""Frontend for the LinkML schema in schema/ (https://linkml.io), the source of truth of the code generation.
+
+How the schema maps onto the SchemaModel (see schema/power_grid_model.yaml for the conventions):
+* attribute classes: the LinkML classes in the subset (in_subset) input, output or update; is_a is the base class, the
+  inline attributes are the own attributes, and the annotation cpp_type of their range is the C++ data type;
+* datasets: the classes that are a Dataset (is_a); their attributes are the components, the range is the attribute
+  class;
+* error codes: the permissible values of the enum ErrorCode; exception mappings: those of the enum CoreException.
+"""
+
+import re
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+from frontends import Frontend
+from linkml_runtime.linkml_model.meta import ClassDefinition, Element, PermissibleValue
+from linkml_runtime.utils.schemaview import SchemaView
+from meta_data import (
+    AllDatasetMapData,
+    Attribute,
+    AttributeClass,
+    DatasetMapData,
+    DatasetMetaData,
+    ErrorCodeData,
+    ErrorCodeMetaData,
+    ExceptionMappingData,
+    ObjectMapData,
+    SchemaModel,
+)
+
+SCHEMA_DIR = Path(__file__).parents[1] / "schema"
+SCHEMA_FILE = SCHEMA_DIR / "power_grid_model.yaml"
+
+DATASET_BASE_CLASS = "Dataset"
+ERROR_CODE_ENUM = "ErrorCode"
+EXCEPTION_ENUM = "CoreException"
+
+
+def _annotation(element: Element | PermissibleValue, tag: str, default: Any = None) -> Any:
+    annotation = element.annotations.get(tag)
+    return default if annotation is None else annotation.value
+
+
+def _optional_str(value: Any) -> str | None:
+    # LinkML wraps names and values in str subclasses; the IR holds plain strings
+    return None if value is None else str(value)
+
+
+def _snake_case(name: str) -> str:
+    return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
+
+
+def _cpp_type(view: SchemaView, owner: str, attribute: str, range_name: str | None) -> str:
+    type_definition = view.get_type(range_name) if range_name else None
+    if type_definition is None:
+        raise ValueError(f"Attribute '{owner}.{attribute}' must have a type as range, not '{range_name}'")
+    return str(_annotation(type_definition, "cpp_type", type_definition.name))
+
+
+def _attribute_class(view: SchemaView, class_definition: ClassDefinition) -> AttributeClass:
+    return AttributeClass(
+        name=str(class_definition.name),
+        base=_optional_str(class_definition.is_a),
+        is_template=_annotation(class_definition, "is_template", default=False),
+        # one Attribute per LinkML attribute (the JSON data could group several names)
+        attributes=[
+            Attribute(
+                data_type=_cpp_type(view, class_definition.name, name, attribute.range),
+                names=str(name),
+                description=str(attribute.description),
+            )
+            for name, attribute in class_definition.attributes.items()
+        ],
+    )
+
+
+def _attribute_datasets(view: SchemaView, classes: list[ClassDefinition]) -> list[DatasetMetaData]:
+    for class_definition in classes:
+        if len(class_definition.in_subset) != 1:
+            raise ValueError(
+                f"Attribute class '{class_definition.name}' must be in exactly one subset (input, output or update)"
+            )
+    return [
+        DatasetMetaData(
+            name=str(subset),
+            classes=[_attribute_class(view, cls) for cls in classes if cls.in_subset[0] == subset],
+        )
+        for subset in view.all_subsets()
+    ]
+
+
+def _dataset(dataset_class: ClassDefinition) -> DatasetMapData:
+    return DatasetMapData(
+        name=_snake_case(dataset_class.name.removesuffix(DATASET_BASE_CLASS)),
+        is_template=_annotation(dataset_class, "is_template", default=False),
+        # one entry per component (the JSON data grouped components that share an attribute class)
+        components=[
+            ObjectMapData(
+                names=[str(name)], class_name=str(component.range), deprecated=component.deprecated is not None
+            )
+            for name, component in dataset_class.attributes.items()
+        ],
+    )
+
+
+def _error_codes(view: SchemaView) -> ErrorCodeMetaData:
+    error_code_enum = view.get_enum(ERROR_CODE_ENUM)
+    level_n_bits = int(_annotation(error_code_enum, "level_n_bits"))
+    values = error_code_enum.permissible_values
+
+    def depth(name: str) -> int:
+        base = values[name].is_a
+        if base is not None and base not in values:
+            raise ValueError(f"Error code '{name}' has an unknown base type '{base}'")
+        return 0 if base is None else depth(base) + 1
+
+    error_codes = []
+    for name, value in values.items():
+        hex_value = str(_annotation(value, "value"))
+        error_codes.append(
+            ErrorCodeData(
+                name=str(name),
+                # the index is the level of the value at the depth of the error code; model.py validates the hierarchy
+                index=(int(hex_value, 16) >> (level_n_bits * depth(name))) & ((1 << level_n_bits) - 1),
+                value=hex_value,
+                description=str(value.description),
+                base_type=_optional_str(value.is_a),
+                user_type=_optional_str(_annotation(value, "user_type")),
+                public=_annotation(value, "public", default=True),
+            )
+        )
+    return ErrorCodeMetaData(
+        error_code_level_n_bits=level_n_bits,
+        error_code_max_bits=int(_annotation(error_code_enum, "max_bits")),
+        error_codes=error_codes,
+        exception_mappings=[
+            ExceptionMappingData(exception=str(name), error_code=str(_annotation(value, "error_code")))
+            for name, value in view.get_enum(EXCEPTION_ENUM).permissible_values.items()
+        ],
+    )
+
+
+def load() -> SchemaModel:
+    view = SchemaView(str(SCHEMA_FILE))
+    # all_classes() lists the classes in declaration order, following the imports of power_grid_model.yaml
+    classes = [view.get_class(name) for name in view.all_classes()]
+    dataset_classes = [cls for cls in classes if cls.is_a == DATASET_BASE_CLASS]
+    attribute_classes = [cls for cls in classes if DATASET_BASE_CLASS not in (cls.name, cls.is_a)]
+    return SchemaModel(
+        attribute_datasets=_attribute_datasets(view, attribute_classes),
+        dataset_maps=AllDatasetMapData(all_datasets=[_dataset(cls) for cls in dataset_classes]),
+        error_codes=_error_codes(view),
+        source_files=[str(SCHEMA_DIR / f"{name}.yaml") for name in view.imports_closure() if ":" not in name],
+    )
+
+
+# language -> output file name (None: the generator writes a directory)
+NATIVE_OUTPUTS: dict[str, str | None] = {
+    "cpp": "power_grid_model.hpp",
+    "doc": None,
+    "go": "power_grid_model.go",
+    "java": None,
+    "json-schema": "power_grid_model.schema.json",
+    "protobuf": "power_grid_model.proto",
+    "python": "power_grid_model.py",
+    "rust": "power_grid_model.rs",
+    "typescript": "power_grid_model.ts",
+}
+
+
+def _native_generator(language: str) -> Callable[[str, Path], Any]:
+    """A function(schema file, output path) that runs the LinkML generator for the language."""
+    # imported lazily: the generators need the full linkml package, load() only linkml_runtime
+    from linkml.generators.cppgen import CppGenerator  # noqa: PLC0415
+    from linkml.generators.docgen import DocGenerator  # noqa: PLC0415
+    from linkml.generators.golanggen import GolangGenerator  # noqa: PLC0415
+    from linkml.generators.javagen import JavaGenerator  # noqa: PLC0415
+    from linkml.generators.jsonschemagen import JsonSchemaGenerator  # noqa: PLC0415
+    from linkml.generators.protogen import ProtoGenerator  # noqa: PLC0415
+    from linkml.generators.pydanticgen import PydanticGenerator  # noqa: PLC0415
+    from linkml.generators.rustgen import RustGenerator  # noqa: PLC0415
+    from linkml.generators.typescriptgen import TypescriptGenerator  # noqa: PLC0415
+
+    def to_file(generator: type) -> Callable[[str, Path], Any]:
+        return lambda schema, path: path.write_text(generator(schema).serialize(), encoding="utf-8")
+
+    generators: dict[str, Callable[[str, Path], Any]] = {
+        "cpp": to_file(CppGenerator),
+        "doc": lambda schema, path: DocGenerator(schema).serialize(directory=str(path)),
+        "go": to_file(GolangGenerator),
+        "java": lambda schema, path: JavaGenerator(schema, package="org.powergridmodel.schema").serialize(path),
+        "json-schema": to_file(JsonSchemaGenerator),
+        "protobuf": to_file(ProtoGenerator),
+        "python": to_file(PydanticGenerator),
+        "rust": lambda schema, path: RustGenerator(schema, mode="file").serialize(path, force=True),
+        "typescript": to_file(TypescriptGenerator),
+    }
+    return generators[language]
+
+
+def generate_native(languages: list[str], out_dir: Path) -> None:
+    """Run LinkML's own generators (gen-java, gen-pydantic, ...) on the schema, into out_dir/<language>."""
+    for language in languages:
+        file_name = NATIVE_OUTPUTS[language]
+        output_path = out_dir / language if file_name is None else out_dir / language / file_name
+        (output_path if file_name is None else output_path.parent).mkdir(parents=True, exist_ok=True)
+        print(f"Generating with LinkML ({language}): {output_path}")
+        _native_generator(language)(str(SCHEMA_FILE), output_path)
+
+
+FRONTEND = Frontend(
+    name="linkml",
+    description="LinkML schema in code_generation/schema",
+    load=load,
+    native_languages=tuple(NATIVE_OUTPUTS),
+    generate_native=generate_native,
+)

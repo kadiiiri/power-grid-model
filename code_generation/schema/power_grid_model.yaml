@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# The power-grid-model schema: the single source of truth of code_generation/code_gen.py.
+#
+# Conventions on top of plain LinkML (read by code_generation/frontends/linkml_frontend.py):
+#   * the order of everything is significant: the generated code lists classes, attributes, datasets,
+#     components, error codes and exceptions in the order in which they are declared here;
+#   * attribute classes belong to the attribute dataset named by their subset (in_subset: [input|output|update]);
+#   * annotation is_template: true marks an attribute class or dataset that is templated on the symmetry
+#     (C++ symmetric_t / asymmetric_t; sym_ / asym_ datasets);
+#   * annotation cpp_type of a type is its C++ spelling (types.yaml);
+#   * annotations of the error codes: see error_codes.yaml.
+
+id: https://github.com/PowerGridModel/power-grid-model/schema
+name: power_grid_model
+title: power-grid-model data model
+description: >-
+  The data model of power-grid-model: the attribute classes of the components, the datasets that combine them,
+  and the error codes of the C API.
+license: MPL-2.0
+prefixes:
+  linkml: https://w3id.org/linkml/
+  pgm: https://github.com/PowerGridModel/power-grid-model/schema/
+default_prefix: pgm
+imports:
+  - linkml:types
+  - types
+  - input
+  - output
+  - update
+  - datasets
+  - error_codes
