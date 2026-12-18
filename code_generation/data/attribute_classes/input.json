@@ -1,6 +1,5 @@
 {
   "name": "input",
-  "include_guard": "INPUT",
   "classes": [
     {
       "name": "BaseInput",
@@ -34,6 +33,7 @@
         },
         {
           "data_type": "IntS",
+          "boolean": true,
           "names": ["from_status", "to_status"],
           "description": "whether the branch is connected at each side"
         }
@@ -50,6 +50,7 @@
         },
         {
           "data_type": "IntS",
+          "boolean": true,
           "names": ["status_1", "status_2", "status_3"],
           "description": "whether the branch is connected at each side"
         }
@@ -77,6 +78,7 @@
         },
         {
           "data_type": "IntS",
+          "boolean": true,
           "names": "status",
           "description": "whether the appliance is connected"
         }
@@ -429,6 +431,7 @@
       "attributes": [
         {
           "data_type": "IntS",
+          "boolean": true,
           "names": "status",
           "description": "whether the appliance is connected"
         },
@@ -465,6 +468,7 @@
         },
         {
           "data_type": "IntS",
+          "boolean": true,
           "names": "status",
           "description": "regulator enabled"
         }

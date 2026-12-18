@@ -1,0 +1,28 @@
+{#- SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+
+SPDX-License-Identifier: MPL-2.0
+-#}
+{#- The Java type of a resolved attribute. Inputs and updates may leave values unspecified (null), except the id. -#}
+{% macro java_type(attribute, nullable) -%}
+{%- set boxed = nullable and attribute.name != "id" -%}
+{%- if attribute.kind == "id" -%}{{ "Integer" if boxed else "int" }}
+{%- elif attribute.kind == "int8" -%}{{ "Byte" if boxed else "byte" }}
+{%- elif attribute.kind == "boolean" -%}{{ "Boolean" if boxed else "boolean" }}
+{%- elif attribute.kind == "double" -%}{{ "Double" if boxed else "double" }}
+{%- elif attribute.kind == "three_phase" -%}ThreePhase
+{%- elif attribute.kind == "enum" -%}{{ attribute.enum.name }}
+{%- else -%}{{ raise("unknown attribute kind " ~ attribute.kind) }}
+{%- endif -%}
+{%- endmacro %}
+
+{#- The types of the root package that a component uses, to import them. -#}
+{% macro root_imports(component) -%}
+{%- set names = [] -%}
+{%- for attribute in component.attributes -%}
+{%- if attribute.kind == "three_phase" and "ThreePhase" not in names -%}{%- set _ = names.append("ThreePhase") -%}{%- endif -%}
+{%- if attribute.kind == "enum" and attribute.enum.name not in names -%}{%- set _ = names.append(attribute.enum.name) -%}{%- endif -%}
+{%- endfor -%}
+{%- for name in names | sort %}
+import org.lfenergy.pgm.{{ name }};
+{%- endfor -%}
+{%- endmacro %}

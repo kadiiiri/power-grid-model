@@ -1,0 +1,279 @@
+{
+  "enums": [
+    {
+      "name": "LoadGenType",
+      "description": "Load and generator types.",
+      "values": [
+        {
+          "name": "const_power",
+          "value": 0,
+          "description": "Constant power."
+        },
+        {
+          "name": "const_impedance",
+          "value": 1,
+          "description": "Constant impedance."
+        },
+        {
+          "name": "const_current",
+          "value": 2,
+          "description": "Constant current."
+        }
+      ]
+    },
+    {
+      "name": "WindingType",
+      "description": "Transformer winding types.",
+      "values": [
+        {
+          "name": "wye",
+          "value": 0,
+          "description": "Star connection without an explicit neutral reference. This winding does not provide a connection to neutral/ground."
+        },
+        {
+          "name": "wye_n",
+          "value": 1,
+          "description": "Star connection with an explicit neutral reference. This winding provides a connection to neutral/ground."
+        },
+        {
+          "name": "delta",
+          "value": 2,
+          "description": "Delta connection. This winding does not provide a connection to neutral/ground."
+        },
+        {
+          "name": "zigzag",
+          "value": 3,
+          "description": "Zigzag/interconnected connection. This winding does not provide a connection to neutral/ground."
+        },
+        {
+          "name": "zigzag_n",
+          "value": 4,
+          "description": "Zigzag/interconnected connection with neutral. This winding provides a reference to neutral/ground."
+        }
+      ]
+    },
+    {
+      "name": "BranchSide",
+      "description": "Branch sides.",
+      "values": [
+        {
+          "name": "from_side",
+          "value": 0,
+          "description": "The from side."
+        },
+        {
+          "name": "to_side",
+          "value": 1,
+          "description": "The to side."
+        }
+      ]
+    },
+    {
+      "name": "Branch3Side",
+      "description": "Three-winding branch sides.",
+      "values": [
+        {
+          "name": "side_1",
+          "value": 0,
+          "description": "Side 1."
+        },
+        {
+          "name": "side_2",
+          "value": 1,
+          "description": "Side 2."
+        },
+        {
+          "name": "side_3",
+          "value": 2,
+          "description": "Side 3."
+        }
+      ]
+    },
+    {
+      "name": "ControlSide",
+      "description": "The side of a (three-winding) transformer that a regulator controls.",
+      "values": [
+        {
+          "name": "from_side",
+          "value": 0,
+          "description": "The from side of a transformer."
+        },
+        {
+          "name": "to_side",
+          "value": 1,
+          "description": "The to side of a transformer."
+        },
+        {
+          "name": "side_1",
+          "value": 0,
+          "description": "Side 1 of a three-winding transformer."
+        },
+        {
+          "name": "side_2",
+          "value": 1,
+          "description": "Side 2 of a three-winding transformer."
+        },
+        {
+          "name": "side_3",
+          "value": 2,
+          "description": "Side 3 of a three-winding transformer."
+        }
+      ]
+    },
+    {
+      "name": "MeasuredTerminalType",
+      "description": "The type of asset measured by a (power) sensor.",
+      "values": [
+        {
+          "name": "branch_from",
+          "value": 0,
+          "description": "Measuring the from-terminal between a branch (except link) and a node."
+        },
+        {
+          "name": "branch_to",
+          "value": 1,
+          "description": "Measuring the to-terminal between a branch (except link) and a node."
+        },
+        {
+          "name": "source",
+          "value": 2,
+          "description": "Measuring the terminal between a source and a node."
+        },
+        {
+          "name": "shunt",
+          "value": 3,
+          "description": "Measuring the terminal between a shunt and a node."
+        },
+        {
+          "name": "load",
+          "value": 4,
+          "description": "Measuring the terminal between a load and a node."
+        },
+        {
+          "name": "generator",
+          "value": 5,
+          "description": "Measuring the terminal between a generator and a node."
+        },
+        {
+          "name": "branch3_1",
+          "value": 6,
+          "description": "Measuring the terminal-1 between a branch3 and a node."
+        },
+        {
+          "name": "branch3_2",
+          "value": 7,
+          "description": "Measuring the terminal-2 between a branch3 and a node."
+        },
+        {
+          "name": "branch3_3",
+          "value": 8,
+          "description": "Measuring the terminal-3 between a branch3 and a node."
+        },
+        {
+          "name": "node",
+          "value": 9,
+          "description": "Measuring the total power injection into a node.",
+          "deprecated": "MeasuredTerminalType.node is deprecated and will be removed in a future release."
+        }
+      ]
+    },
+    {
+      "name": "FaultType",
+      "description": "The type of fault represented by a fault component.",
+      "values": [
+        {
+          "name": "three_phase",
+          "value": 0,
+          "description": "Three-phase fault."
+        },
+        {
+          "name": "single_phase_to_ground",
+          "value": 1,
+          "description": "Single-phase-to-ground fault."
+        },
+        {
+          "name": "two_phase",
+          "value": 2,
+          "description": "Two-phase fault."
+        },
+        {
+          "name": "two_phase_to_ground",
+          "value": 3,
+          "description": "Two-phase-to-ground fault."
+        },
+        {
+          "name": "nan",
+          "value": -128,
+          "description": "Unspecified fault type. Needs to be overloaded at the latest in the update data."
+        }
+      ]
+    },
+    {
+      "name": "FaultPhase",
+      "description": "The faulty phase(s) affected by the provided fault type.",
+      "values": [
+        {
+          "name": "abc",
+          "value": 0,
+          "description": "All phases are faulty in a three-phase fault."
+        },
+        {
+          "name": "a",
+          "value": 1,
+          "description": "The first phase is faulty in a single-phase-to-ground fault."
+        },
+        {
+          "name": "b",
+          "value": 2,
+          "description": "The second phase is faulty in a single-phase-to-ground fault."
+        },
+        {
+          "name": "c",
+          "value": 3,
+          "description": "The third phase is faulty in a single-phase-to-ground fault."
+        },
+        {
+          "name": "ab",
+          "value": 4,
+          "description": "The first and second phase are faulty in a two-phase or two-phase-to-ground fault."
+        },
+        {
+          "name": "ac",
+          "value": 5,
+          "description": "The first and third phase are faulty in a two-phase or two-phase-to-ground fault."
+        },
+        {
+          "name": "bc",
+          "value": 6,
+          "description": "The second and third phase are faulty in a two-phase or two-phase-to-ground fault."
+        },
+        {
+          "name": "default_value",
+          "value": -1,
+          "description": "Use the default fault phase. Depends on the fault type."
+        },
+        {
+          "name": "nan",
+          "value": -128,
+          "description": "Unspecified fault phase. Needs to be overloaded at the latest in the update data."
+        }
+      ]
+    },
+    {
+      "name": "AngleMeasurementType",
+      "description": "The type of the angle measurement for current sensors.",
+      "values": [
+        {
+          "name": "local_angle",
+          "value": 0,
+          "description": "The angle is relative to the local voltage angle."
+        },
+        {
+          "name": "global_angle",
+          "value": 1,
+          "description": "The angle is relative to the global voltage angle."
+        }
+      ]
+    }
+  ]
+}
