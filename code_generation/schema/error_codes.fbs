@@ -1,0 +1,148 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+// Error codes and the exceptions of the C++ core that map onto them.
+// - Each byte (pgm_level_n_bits) of an error code, from the least significant one, is the index in one level of the
+//   hierarchy, e.g. 0x00010305 is index 1 below 0x00000305 (component_data_error), which is index 3 below 0x00000005
+//   (data_error). The base error code and the order of the generated code follow from that; the indentation below
+//   only shows it.
+// - The /// comment is the description. (pgm_user_type): exception type of the bindings. (pgm_private): not
+//   exposed by the C++ API.
+// - Exceptions are generated in the order in which enum CoreException lists them.
+
+include "pgm_attributes.fbs";
+
+namespace power_grid_model;
+
+/// Error codes of the C API.
+enum ErrorCode : uint32 (pgm_level_n_bits: 8) {
+  /// No error occurred.
+  no_error = 0x00000000,
+  /// Generic power grid error.
+  regular_error = 0x00000001 (pgm_user_type: "PowerGridError"),
+  /// Error occurs in batch calculation.
+  batch_error = 0x00000002 (pgm_user_type: "PowerGridBatchError"),
+  /// Error occurs during (de-)serialization.
+  serialization_error = 0x00000003 (pgm_user_type: "PowerGridSerializationError"),
+  /// Error occurs during dataset handling.
+  dataset_error = 0x00000004 (pgm_user_type: "PowerGridDatasetError"),
+  /// There was a problem with the contents of the provided data.
+  data_error = 0x00000005 (pgm_user_type: "PowerGridDataError"),
+    /// Conflicting IDs found.
+    conflict_id = 0x00000105 (pgm_user_type: "ConflictID"),
+    /// A reference to a non-existent ID was provided.
+    id_not_found = 0x00000205 (pgm_user_type: "IDNotFound"),
+    /// A component data error was found.
+    component_data_error = 0x00000305 (pgm_user_type: "PowerGridComponentDataError"),
+      /// There is a conflicting voltage.
+      conflict_voltage = 0x00010305 (pgm_user_type: "ConflictVoltage"),
+      /// Invalid transformer clock found.
+      invalid_transformer_clock = 0x00020305 (pgm_user_type: "InvalidTransformerClock"),
+      /// Invalid (combination of) short circuit types and phase(s) provided.
+      invalid_short_circuit_phase_or_type = 0x00030305 (pgm_user_type: "InvalidShortCircuitPhaseOrType"),
+    /// A data error was found that affects multiple components.
+    multi_component_data_error = 0x00000405 (pgm_user_type: "PowerGridMultiComponentDataError"),
+      /// A referenced ID points to a component that cannot be referenced here.
+      id_wrong_type = 0x00010405 (pgm_user_type: "IDWrongType"),
+      /// A provided measured object is invalid.
+      invalid_measured_object = 0x00020405 (pgm_user_type: "InvalidMeasuredObject"),
+      /// A provided regulated object is invalid.
+      invalid_regulated_object = 0x00030405 (pgm_user_type: "InvalidRegulatedObject"),
+      /// A regulated object is regulated by multiple sources.
+      duplicatively_regulated_object = 0x00040405 (pgm_user_type: "DuplicativelyRegulatedObject"),
+      /// Conflicting voltage regulator Uref found.
+      conflicting_voltage_regulator_u_ref = 0x00050405 (pgm_user_type: "ConflictingVoltageRegulatorURef"),
+      /// Cannot regulate nodes with both a source and a voltage regulated load/generator.
+      unsupported_voltage_regulator_source_combination = 0x00060405
+          (pgm_user_type: "UnsupportedVoltageRegulatorSourceCombinationError"),
+      /// Different current angle measurement types on the same node are not supported.
+      conflicting_angle_measurement_type = 0x00070405 (pgm_user_type: "ConflictingAngleMeasurementType"),
+      /// The combination of voltage regulators and transformer tap regulators is not supported in the same model.
+      unsupported_regulator_combination = 0x00080405 (pgm_user_type: "UnsupportedRegulatorCombinationError"),
+      /// Unsupported load_gen type for voltage regulators.
+      unsupported_load_gen_type_for_voltage_regulator = 0x00090405
+          (pgm_user_type: "UnsupportedLoadGenTypeForVoltageRegulator"),
+    /// An enum data attribute is not valid.
+    bad_data_enum_value = 0x00000505 (pgm_user_type: "BadDataEnumValue"),
+  /// Error occurs during the actual calculation.
+  calculation_error = 0x00000006 (pgm_user_type: "PowerGridCalculationError"),
+    /// Attempting to invert a non-invertible matrix.
+    sparse_matrix_error = 0x00000106 (pgm_user_type: "SparseMatrixError"),
+    /// Unable to iteratively converge to an optimum within the set number of iterations and precision.
+    iteration_diverge = 0x00000206 (pgm_user_type: "IterationDiverge"),
+    /// Attempting to solve a non-observable system.
+    not_observable = 0x00000306 (pgm_user_type: "NotObservableError"),
+    /// Maximum number of iterations reached.
+    max_iteration_reached = 0x00000406 (pgm_user_type: "MaxIterationReached"),
+    /// Automatic tap changer attempts to control the source side for automatic tap changing calculation.
+    automatic_tap_calculation_error = 0x00000506 (pgm_user_type: "AutomaticTapCalculationError"),
+  /// An illegal operation was attempted to the C API, such as accessing a null pointer.
+  illegal_operation = 0x00000007 (pgm_user_type: "PowerGridIllegalOperationError"),
+  /// A bad request was attempted to the C API, such as providing the wrong dataset type.
+  bad_request = 0x00000008 (pgm_user_type: "PowerGridBadRequest"),
+    /// An experimental feature was used but experimental features are not enabled.
+    experimental_feature = 0x00000108 (pgm_user_type: "ExperimentalFeature"),
+    /// A (combination of) input arguments is not valid.
+    invalid_arguments = 0x00000208 (pgm_user_type: "InvalidArguments"),
+      /// An enum argument is not valid.
+      bad_request_enum_value = 0x00010208 (pgm_user_type: "BadRequestEnumValue"),
+    /// Invalid calculation method provided.
+    invalid_calculation_method = 0x00000308 (pgm_user_type: "InvalidCalculationMethod"),
+  /// The functionality is either not supported or not yet implemented.
+  not_implemented = 0x00000009 (pgm_user_type: "PowerGridNotImplementedError"),
+  /// There was an internal error.
+  internal_error = 0x0000000A (pgm_user_type: "PowerGridInternalError"),
+    /// Supposedly unreachable code was hit. This is always a bug in PGM. Please file a bug report.
+    unreachable_hit = 0x0000010A (pgm_user_type: "PowerGridUnreachableHitError"),
+      /// Search method is incompatible with optimization strategy. This is always a bug in PGM.
+      /// Please file a bug report.
+      tap_search_strategy_incompatible = 0x0001010A (pgm_user_type: "TapSearchStrategyIncompatibleError", pgm_private),
+      /// Bad internal enum value error encountered. This is always a bug in PGM. Please file a bug report.
+      bad_internal_enum_value = 0x0002010A (pgm_user_type: "BadInternalEnumValue", pgm_private),
+  /// An unknown error occurred.
+  unknown_error = 0x000000FF (pgm_user_type: "PowerGridUnknownError"),
+}
+
+/// Exceptions of the C++ core and the error code that the C API reports for each of them.
+enum CoreException : uint8 {
+  BatchCalculationError (pgm_error_code: "batch_error"),
+  SerializationError (pgm_error_code: "serialization_error"),
+  DatasetError (pgm_error_code: "dataset_error"),
+  CalculationError (pgm_error_code: "calculation_error"),
+  InvalidArguments (pgm_error_code: "invalid_arguments"),
+  BadRequestEnumValueError (pgm_error_code: "bad_request_enum_value"),
+  InvalidCalculationMethod (pgm_error_code: "invalid_calculation_method"),
+  TapSearchStrategyIncompatibleError (pgm_error_code: "tap_search_strategy_incompatible"),
+  ConflictID (pgm_error_code: "conflict_id"),
+  IDNotFound (pgm_error_code: "id_not_found"),
+  Idx2DNotFound (pgm_error_code: "id_not_found"),
+  IDWrongType (pgm_error_code: "id_wrong_type"),
+  InvalidMeasuredObject (pgm_error_code: "invalid_measured_object"),
+  InvalidMeasuredTerminalType (pgm_error_code: "invalid_measured_object"),
+  InvalidRegulatedObject (pgm_error_code: "invalid_regulated_object"),
+  DuplicativelyRegulatedObject (pgm_error_code: "duplicatively_regulated_object"),
+  ConflictVoltage (pgm_error_code: "conflict_voltage"),
+  InvalidTransformerClock (pgm_error_code: "invalid_transformer_clock"),
+  InvalidShortCircuitType (pgm_error_code: "invalid_short_circuit_phase_or_type"),
+  InvalidShortCircuitPhases (pgm_error_code: "invalid_short_circuit_phase_or_type"),
+  InvalidShortCircuitPhaseOrType (pgm_error_code: "invalid_short_circuit_phase_or_type"),
+  AutomaticTapCalculationError (pgm_error_code: "automatic_tap_calculation_error"),
+  BadDataEnumValueError (pgm_error_code: "bad_data_enum_value"),
+  ConflictingAngleMeasurementType (pgm_error_code: "conflicting_angle_measurement_type"),
+  ConflictingVoltageRegulatorURef (pgm_error_code: "conflicting_voltage_regulator_u_ref"),
+  UnsupportedRegulatorCombinationError (pgm_error_code: "unsupported_regulator_combination"),
+  UnsupportedLoadGenTypeForVoltageRegulator (pgm_error_code: "unsupported_load_gen_type_for_voltage_regulator"),
+  UnsupportedVoltageRegulatorSourceCombinationError
+      (pgm_error_code: "unsupported_voltage_regulator_source_combination"),
+  SparseMatrixError (pgm_error_code: "sparse_matrix_error"),
+  IterationDiverge (pgm_error_code: "iteration_diverge"),
+  NotObservableError (pgm_error_code: "not_observable"),
+  MaxIterationReached (pgm_error_code: "max_iteration_reached"),
+  NotImplementedError (pgm_error_code: "not_implemented"),
+  ExperimentalFeature (pgm_error_code: "experimental_feature"),
+  UnreachableHit (pgm_error_code: "unreachable_hit"),
+  BadInternalEnumValueError (pgm_error_code: "bad_internal_enum_value"),
+  IllegalOperationError (pgm_error_code: "illegal_operation"),
+  BadRequest (pgm_error_code: "bad_request"),
+}

@@ -1,0 +1,34 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+// Custom attributes of the power-grid-model schema. They are read by code_generation/frontends/flatbuffers_frontend.py
+// and ignored by the code generators of FlatBuffers itself.
+
+// Attribute classes (tables in power_grid_model.<dataset>)
+
+// The attribute class that this class derives from. The table only lists its own attributes.
+attribute "pgm_base";
+// The class is templated on the symmetry (symmetric_t / asymmetric_t). On a dataset table: the dataset has a sym_ and
+// an asym_ variant.
+attribute "pgm_template";
+// The C++ type of an attribute, if it is not the default for its FlatBuffers type:
+// float64 -> double, int32 -> ID, int8 -> IntS. Required for [float64] (RealValue<...>) and for the int8 enums of the
+// C++ core, e.g. LoadGenType.
+attribute "pgm_cpp_type";
+
+// Datasets (tables in dataset_definitions.fbs)
+
+// The component is deprecated in this dataset. (FlatBuffers' own `deprecated` would remove the field from the code.)
+attribute "pgm_deprecated";
+
+// Error codes (error_codes.fbs)
+
+// Number of bits per level of the error code hierarchy (on enum ErrorCode itself).
+attribute "pgm_level_n_bits";
+// The name of the exception type of the error code in the bindings (Python, Java, Kotlin, ...).
+attribute "pgm_user_type";
+// The C++ API does not expose this error code, but its nearest public base error code.
+attribute "pgm_private";
+// The error code that the C API reports for an exception of the C++ core (values of enum CoreException).
+attribute "pgm_error_code";

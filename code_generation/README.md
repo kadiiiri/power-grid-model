@@ -10,14 +10,16 @@ Generates the code that describes the power-grid-model data model (attribute cla
 attributes, enums and error codes) for every language from one source of truth.
 
 ```text
- schema sources          frontend            IR                   model.py              targets.py + templates/
- (JSON, LinkML, ...) --> frontends/*.py --> SchemaModel -------> ResolvedModel ------> C | C++ | Python | Java | Kotlin | Rust
+ schema/*.fbs            frontend            IR                   model.py              targets.py + templates/
+ (FlatBuffers)  -------> frontends/*.py --> SchemaModel -------> ResolvedModel ------> C | C++ | Python | Java | Kotlin | Rust
                                             (meta_data.py)       (validated, derived)
 ```
 
+* **The schema** (`schema/`) is the source of truth: a [FlatBuffers](https://flatbuffers.dev) schema, see
+  [The schema](#the-schema).
 * **Frontends** (`frontends/`) read a schema language and produce a `SchemaModel`, the tool-agnostic intermediate
   representation in `meta_data.py`. A frontend may also expose the schema tool's own code generators ("native"
-  generation, e.g. `protoc --java_out`), but the files this repository uses never depend on them.
+  generation, e.g. `flatc --java`), but the files this repository uses never depend on them.
 * **The model** (`model.py`) validates the `SchemaModel` (error code hierarchy, base classes, references between
   datasets and classes, ...) and derives everything the templates need. It knows nothing about schema languages.
 * **Targets** (`targets.py`) list, per language, which Jinja templates (`templates/`) are rendered with which part of
@@ -25,8 +27,13 @@ attributes, enums and error codes) for every language from one source of truth.
 
 ## Usage
 
+The FlatBuffers frontend needs the FlatBuffers compiler `flatc` (version 26.12.11, as in CI) on the `PATH` or in the
+`FLATC` environment variable. Release binaries are on
+[GitHub](https://github.com/google/flatbuffers/releases/tag/v26.12.11), e.g. `Linux.flatc.binary.g++-13.zip`.
+
 ```shell
 uv sync --group code-generation
+export FLATC=/path/to/flatc  # if flatc is not on the PATH
 
 # regenerate the C, C++ and Python files of this repository (this is what CI checks)
 uv run code_generation/code_gen.py
@@ -40,9 +47,45 @@ uv run code_generation/code_gen.py --targets java kotlin rust
 # generate everything into a separate directory, e.g. to compare two frontends
 uv run code_generation/code_gen.py --targets all --output-dir /tmp/generated
 
-# also run the schema tool's own generators, if the frontend has any
+# also run flatc's own generators, into code_generation/build/native/<language>
 uv run code_generation/code_gen.py --native java kotlin
 ```
+
+## The schema
+
+`schema/power_grid_model.fbs` includes all other files; `schema/pgm_attributes.fbs` declares the custom attributes
+(`pgm_*`) and explains each of them. The frontend compiles the schema with `flatc --binary --schema` and reads the
+binary schema (FlatBuffers' reflection format) with the `flatbuffers` Python package. flatc runs with
+`--warnings-as-errors`, so the schema must stay free of warnings.
+
+* **Attribute classes** (`input.fbs`, `update.fbs`, `output.fbs`; namespace `power_grid_model.<dataset>`): one table
+  per class with only its own attributes; `(pgm_base: "BaseInput")` names the base class and `(pgm_template)` marks a
+  class templated on the symmetry. A field is an attribute and its `///` comment its description. The C++ type follows
+  from the FlatBuffers type (`float64` -> `double`, `int32` -> `ID`, `int8` -> `IntS`) or from `(pgm_cpp_type: ...)`,
+  which `[float64]` (`RealValue<sym>`, `RealValue<asymmetric_t>`) and the `int8` enums of the C++ core
+  (`LoadGenType`, ...) need. The union `AttributeClass` at the end of each file lists the classes in the order in which
+  they are generated; every table of the namespace must be in it.
+* **Datasets** (`dataset_definitions.fbs`): the fields of table `DatasetDefinitions` are the datasets, the fields of a
+  dataset table (e.g. `node: [input.NodeInput];`) its components. `(pgm_template)` on a dataset table means it has a
+  `sym_` and an `asym_` variant; `(pgm_deprecated)` marks a deprecated component. Do not use FlatBuffers' own
+  `deprecated`: it removes the field from the generated code.
+* **Error codes** (`error_codes.fbs`): `enum ErrorCode : uint32`. Each byte of a value is the index in one level of the
+  hierarchy, so the base error code, the index and the order of the generated code all follow from the value; the
+  indentation in the file only shows the hierarchy. `(pgm_user_type: ...)` is the exception type of the bindings and
+  `(pgm_private)` hides an error code from the C++ API. `enum CoreException` maps the exceptions of the C++ core to
+  error codes, in the order in which they are generated.
+
+FlatBuffers itself sorts tables, fields and enum values in its binary schema. The frontend therefore takes the order of
+fields from their ids (declaration order), of attribute classes from the union members, and of exceptions from the
+(implicit) enum values. To add a component, an attribute or an error code, edit the `.fbs` files and run
+`code_gen.py`.
+
+### Native generation
+
+`--native` runs flatc's own generators (`cpp`, `csharp`, `dart`, `go`, `java`, `jsonschema`, `kotlin`, `php`,
+`python`, `rust`, `swift`, `ts`). They produce FlatBuffers readers and builders for the tables and plain enums for
+`ErrorCode`; they know nothing of the `pgm_*` attributes (e.g. a table lacks the attributes of its base class).
+power-grid-model does not use them.
 
 ## Targets
 
