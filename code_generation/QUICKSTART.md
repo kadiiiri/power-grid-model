@@ -4,11 +4,10 @@ SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridm
 SPDX-License-Identifier: MPL-2.0
 -->
 
-# Code generation: quick start (`codegen/core`)
+# Code generation: quick start (`codegen/protobuf`)
 
-This branch restructures the code generation (frontend → model → templates, see [README.md](README.md)) and keeps
-the JSON files in `code_generation/data/` as the source of truth. The branches `codegen/linkml`, `codegen/pkl`,
-`codegen/protobuf` and `codegen/flatbuffers` build on it and replace the JSON by the schema language of a tool.
+The source of truth is a [Protocol Buffers](https://protobuf.dev) schema: `.proto` files in `code_generation/schema/`, compiled with the protoc of `grpcio-tools`. Nothing is serialized with protobuf; the field numbers carry no meaning. It builds on `codegen/core` (frontend → model → templates, see [README.md](README.md)) and generates
+the same files: the C, C++ and Python files of the repository stay byte-for-byte identical to `main`.
 
 ## Run it
 
@@ -29,40 +28,56 @@ uv run code_generation/code_gen.py --list
 
 # compile the generated Java (JDK 17 or later)
 javac -d /tmp/pgm-java $(find code_generation/build/java -name '*.java')
+
+# protoc's own generators (cpp, java, kotlin, python, rust) need the full protoc from
+# https://github.com/protocolbuffers/protobuf/releases; they write to code_generation/build/native/<language>
+PROTOC=/path/to/protoc uv run code_generation/code_gen.py --native java kotlin
 ```
 
 ## Change the model
 
-Edit the JSON in `code_generation/data/`, run `code_gen.py` and commit the regenerated files:
+Edit the schema, run `code_gen.py` and commit the regenerated files. protoc reports errors in the schema when `code_gen.py` compiles it.
 
-| File                                             | Contents                                                          |
-| ------------------------------------------------ | ----------------------------------------------------------------- |
-| `attribute_classes/{input,update,output}.json`   | attribute classes: attributes, types, base class, symmetry        |
-| `dataset_class_maps/dataset_definitions.json`    | datasets and their components                                     |
-| `error_codes/error_codes.json`                   | error codes, their hierarchy and the exception mappings           |
-| `enums/enums.json`                               | enums used as attribute type, with their values                   |
-
-An `IntS` attribute that holds 0 or 1 (e.g. `status`) has `"boolean": true`.
+| File in `code_generation/schema/` | Contents |
+| --- | --- |
+| `pgm_options.proto` | custom options for what protobuf cannot express |
+| `enums.proto` | enums used as attribute type (values prefixed with the enum name) |
+| `input.proto`, `update.proto`, `output.proto` | attribute classes, one message each |
+| `dataset_definitions.proto` | datasets: messages with a repeated field per component |
+| `error_codes.proto` | enum `ErrorCode`, its options and the exception mappings |
 
 ## What is generated, compared with `main`
 
 "Same" means byte-for-byte identical to the files on `main`.
 
-| Output                                                              | `main` (Jinja + JSON) | This branch                              |
-| ------------------------------------------------------------------- | --------------------- | ---------------------------------------- |
-| Source of truth                                                     | 5 JSON files          | 6 JSON files (added `enums.json`)        |
-| C++ attribute structs (`input/update/output.hpp`)                   | yes                   | same                                     |
-| C++ meta data (`meta_gen/*.hpp`) and layout static asserts          | yes                   | same                                     |
-| C++ `PowerGridErrorCode` and its static asserts                     | yes                   | same                                     |
-| C API `error_codes.h` and `dataset_definitions.h/.cpp`              | yes                   | same                                     |
-| C++ API `throw_coded_error`                                         | yes                   | same                                     |
-| Python `dataset_definitions.py` and `error_codes.py`                | yes                   | same                                     |
-| Generated C++ and Python test files                                 | yes                   | same                                     |
-| Java data model: a record per component of `input` (22), `update`   | no                    | new (`--targets java`); compiles         |
-| (21) and `sym_output`/`asym_output`/`sc_output` (65), 5 datasets    |                       |                                          |
-| Java enums with native values (`LoadGenType`, ...) and `ThreePhase` | no                    | new                                      |
-| Java `ErrorCode`, exception hierarchy, name enums                   | no                    | new                                      |
-| Kotlin and Rust: error codes and name enums                         | no                    | new (`--targets kotlin rust`); not compiled |
-| Validation                                                          | error code hierarchy  | also base classes, duplicate attributes, |
-|                                                                     |                       | dataset references, enums, symmetry      |
-| Choosing outputs                                                    | file name patterns    | `--targets`, `--output-dir`, `--list`    |
+| Output | `main` (Jinja + JSON) | This branch |
+| --- | --- | --- |
+| C++ attribute structs (`input/update/output.hpp`) | yes | same |
+| C++ meta data (`meta_gen/*.hpp`) and layout static asserts | yes | same |
+| C++ `PowerGridErrorCode` and its static asserts | yes | same |
+| C API `error_codes.h` and `dataset_definitions.h/.cpp` | yes | same |
+| C++ API `throw_coded_error` | yes | same |
+| Python `dataset_definitions.py` and `error_codes.py` | yes | same |
+| Generated C++ and Python test files | yes | same |
+| Java data model: a record per component of `input` (22), `update` (21) and the output datasets (65), 5 dataset records | no | new (`--targets java`), compiles |
+| Java enums with native values (`LoadGenType`, ...) and `ThreePhase` | no | new |
+| Java `ErrorCode`, exception hierarchy, name enums | no | new |
+| Kotlin and Rust: error codes and name enums | no | new (`--targets kotlin rust`), not compiled |
+| Choosing outputs | file name patterns | `--targets`, `--output-dir`, `--list`, `--native` |
+
+## How Protocol Buffers describes the model, compared with `main`
+
+|  | `main` (JSON) | This branch (Protocol Buffers) |
+| --- | --- | --- |
+| Source of truth | 5 JSON files in `data/` | 7 `.proto` files in `schema/` |
+| Needs | `jinja2`, `dataclasses_json` | as `main`, plus `protobuf`, `grpcio-tools`; full `protoc` for `--native` |
+| Base class | `base` field | message option `(pgm.base)` |
+| Descriptions | `description` field | `//` comments (read from `SourceCodeInfo`) |
+| C++ attribute types | `data_type` string | `double`, `int32` (= `ID`); `int32`/`repeated double` with `(pgm.cpp_type)` |
+| Enums (`LoadGenType`, ...) | not in the data (hand-written in `enum.hpp` and `enum.py`) | protobuf enums; values prefixed with the enum name, `allow_alias`, `deprecated` + `(pgm.deprecation_message)` |
+| Booleans (`status`, `energized`) | not marked (plain `IntS`) | `bool` |
+| Symmetry templating | `is_template` field | message option `(pgm.symmetry_template)` |
+| Datasets, deprecated components | `dataset_definitions.json`, `deprecated` field | messages with `(pgm.dataset)`, built-in `[deprecated = true]` |
+| Error codes, exception mappings | `error_codes.json` | enum `ErrorCode` with an `(error)` option per value; repeated file option `(exception_mapping)` |
+| Checked when the schema is read | error code hierarchy (`code_gen.py`) | protoc: references between messages, enums and options; then `model.py` |
+| The tool's own generators (`--native`) | none | cpp, java, kotlin, python, rust (protobuf message classes) |
