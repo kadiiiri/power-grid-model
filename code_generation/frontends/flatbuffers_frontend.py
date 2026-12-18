@@ -7,9 +7,14 @@
 flatc compiles the schema to a binary schema (.bfbs). That is itself a FlatBuffer of FlatBuffers' reflection schema
 (reflection.fbs), which this module reads with the FlatBuffers Python runtime. The binary schema sorts tables, fields,
 enums and enum values, so the declaration order is recovered from field ids, enum values and union members.
+
+The schema is shaped for flatc's own code generators too (code_gen.py --native, see NATIVE_JAVA.md): a table repeats the
+fields of its base class, and a class templated on the symmetry is two tables, SymX and AsymX. This module checks those
+and folds them back into the model, in which a class only has its own attributes and a templated class is one class.
 """
 
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -37,6 +42,8 @@ from meta_data import (
 SCHEMA_DIR = Path(__file__).parents[1] / "schema"
 ROOT_SCHEMA = SCHEMA_DIR / "power_grid_model.fbs"
 NAMESPACE = "power_grid_model"
+THREE_PHASE = f"{NAMESPACE}.ThreePhase"  # the table of a RealValue<asymmetric_t>
+SYMMETRIES = ("Sym", "Asym")  # the name prefixes of the two tables of a class templated on the symmetry
 FLATC_VERSION = "26.12.11"  # the version used in CI
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -94,6 +101,9 @@ class _Table:
     def scalar(self, slot: int, flags: type, default: int) -> int:
         return self._tab.GetSlot(4 + 2 * slot, default, flags)
 
+    def float_scalar(self, slot: int, flags: type, default: float) -> float:
+        return self._tab.GetSlot(4 + 2 * slot, default, flags)
+
     def string(self, slot: int) -> str:
         offset = self._offset(slot)
         return self._tab.String(self._tab.Pos + offset).decode() if offset else ""
@@ -149,6 +159,8 @@ class _Field:
     deprecated: bool
     attributes: dict[str, str]
     documentation: str
+    default: tuple[int, float]  # default_integer, default_real
+    optional: bool  # = null
 
     @classmethod
     def read(cls, table: _Table) -> "_Field":
@@ -159,6 +171,11 @@ class _Field:
             deprecated=bool(table.scalar(6, number_types.BoolFlags, 0)),
             attributes=table.attributes(9),
             documentation=table.documentation(10),
+            default=(
+                table.scalar(4, number_types.Int64Flags, 0),
+                table.float_scalar(5, number_types.Float64Flags, 0.0),
+            ),
+            optional=bool(table.scalar(11, number_types.BoolFlags, 0)),
         )
 
 
@@ -180,6 +197,21 @@ class _Object:
     @property
     def namespace(self) -> str:
         return self.name.rpartition(".")[0]
+
+    @property
+    def symmetry(self) -> str | None:
+        """Sym or Asym for a variant of a class or dataset templated on the symmetry (pgm_template), else None."""
+        if "pgm_template" not in self.attributes:
+            return None
+        for prefix in SYMMETRIES:
+            if self.short_name.startswith(prefix) and self.short_name[len(prefix) :][:1].isupper():
+                return prefix
+        raise ValueError(f"{self.name} has (pgm_template), but its name does not start with {' or '.join(SYMMETRIES)}")
+
+    @property
+    def template_name(self) -> str:
+        """The name of the class or dataset: without the Sym or Asym prefix of a variant."""
+        return self.short_name[len(self.symmetry or "") :]
 
 
 @dataclass(frozen=True)
@@ -268,16 +300,22 @@ def _description(documentation: str, what: str) -> str:
     return documentation
 
 
-def _attribute(field: _Field, class_name: str, schema: _Schema) -> Attribute:
+def _is_three_phase(field_type: _Type, schema: _Schema) -> bool:
+    return field_type.base_type == _OBJ and schema.objects[field_type.index].name == THREE_PHASE
+
+
+def _attribute(
+    field: _Field, class_name: str, schema: _Schema, three_phase: str = "RealValue<asymmetric_t>"
+) -> Attribute:
+    """An attribute; three_phase is the C++ type of a ThreePhase field (RealValue<sym> in a templated class)."""
     what = f"Attribute '{class_name}.{field.name}'"
     if field.deprecated:
         raise ValueError(f"{what}: FlatBuffers' (deprecated) removes the field from the generated code; do not use it")
     cpp_type = field.attributes.get("pgm_cpp_type")
     field_type = field.type
     boolean = False
-    if field_type.base_type == _VECTOR and field_type.element == _DOUBLE:
-        if cpp_type is None or not cpp_type.startswith("RealValue<"):
-            raise ValueError(f'{what}: [float64] needs (pgm_cpp_type: "RealValue<...>")')
+    if _is_three_phase(field_type, schema) and cpp_type is None:
+        cpp_type = three_phase
     elif field_type.base_type == _BYTE and field_type.index >= 0:  # an enum: the C++ type is the enum itself
         enum = schema.enums[field_type.index]
         if cpp_type is not None or "pgm_extends" in enum.attributes:
@@ -291,69 +329,143 @@ def _attribute(field: _Field, class_name: str, schema: _Schema) -> Attribute:
         cpp_type = _DEFAULT_CPP_TYPES[field_type.base_type]
     else:
         raise ValueError(
-            f"{what}: unsupported type; use float64, int32, int8, bool, an enum or [float64], see pgm_attributes.fbs"
+            f"{what}: unsupported type; use float64, int32, int8, bool, an enum or ThreePhase, see pgm_attributes.fbs"
         )
     return Attribute(
         data_type=cpp_type, names=field.name, description=_description(field.documentation, what), boolean=boolean
     )
 
 
+def _own_fields(obj: _Object, schema: _Schema) -> list[_Field]:
+    """The fields of a table without those it repeats from its base class (pgm_base), checking that they are equal."""
+    if "pgm_base" not in obj.attributes:
+        return obj.fields
+    base = schema.object(f"{obj.namespace}.{obj.attributes['pgm_base']}")
+    if base.symmetry is not None:
+        raise ValueError(f"{obj.name}: a base class cannot be templated on the symmetry ({base.name})")
+    if obj.fields[: len(base.fields)] != base.fields:
+        raise ValueError(
+            f"{obj.name} must start with the fields of its base class {base.short_name}, equal in name, type, default, "
+            "attributes and description"
+        )
+    return obj.fields[len(base.fields) :]
+
+
+def _attribute_class(obj: _Object, variants: dict[str, _Object], schema: _Schema) -> AttributeClass:
+    """The attribute class of a table, or of the SymX and AsymX tables of a class X templated on the symmetry."""
+    if obj.symmetry is None:
+        return AttributeClass(
+            name=obj.short_name,
+            attributes=[_attribute(field, obj.short_name, schema) for field in _own_fields(obj, schema)],
+            base=obj.attributes.get("pgm_base"),
+            is_template=False,
+        )
+    name = obj.template_name
+    if set(variants) != set(SYMMETRIES):
+        tables = " and ".join(prefix + name for prefix in SYMMETRIES)
+        raise ValueError(f"Class {name} is templated on the symmetry, so it needs the tables {tables}")
+    sym, asym = variants["Sym"], variants["Asym"]
+    if sym.attributes != asym.attributes:
+        raise ValueError(f"{sym.name} and {asym.name} must have the same attributes (pgm_base, ...)")
+    sym_fields, asym_fields = _own_fields(sym, schema), _own_fields(asym, schema)
+    if [field.name for field in sym_fields] != [field.name for field in asym_fields]:
+        raise ValueError(f"{sym.name} and {asym.name} must have the same fields")
+    attributes = []
+    for sym_field, asym_field in zip(sym_fields, asym_fields, strict=True):
+        if sym_field == asym_field:
+            attributes.append(_attribute(sym_field, name, schema))
+        elif (
+            sym_field.type.base_type == _DOUBLE
+            and _is_three_phase(asym_field.type, schema)
+            and (sym_field.attributes, sym_field.documentation) == (asym_field.attributes, asym_field.documentation)
+        ):
+            attributes.append(_attribute(asym_field, name, schema, three_phase="RealValue<sym>"))
+        else:
+            raise ValueError(
+                f"Attribute '{name}.{sym_field.name}' must be equal in {sym.short_name} and {asym.short_name}, or be "
+                "float64 in the one and ThreePhase in the other"
+            )
+    return AttributeClass(name=name, attributes=attributes, base=sym.attributes.get("pgm_base"), is_template=True)
+
+
 def _attribute_datasets(schema: _Schema) -> list[DatasetMetaData]:
-    """One attribute dataset per namespace power_grid_model.<dataset>; its union AttributeClass orders the classes."""
+    """One attribute dataset per namespace power_grid_model.<dataset>; its union AttributeClass orders the classes.
+
+    A class templated on the symmetry is generated where the first of its two tables is listed.
+    """
     datasets = []
     for union in schema.enums:
         namespace, _, name = union.name.rpartition(".")
         if not union.is_union or name != "AttributeClass" or namespace.rpartition(".")[0] != NAMESPACE:
             continue
         # the members are numbered in declaration order; NONE (0) is implicit
-        classes = [schema.objects[value.union_type.index] for value in union.values if value.value != 0]
-        tables = {obj.name for obj in schema.objects if obj.namespace == namespace}
-        if missing := sorted(tables - {obj.name for obj in classes}):
+        tables = [schema.objects[value.union_type.index] for value in union.values if value.value != 0]
+        in_namespace = {obj.name for obj in schema.objects if obj.namespace == namespace}
+        if missing := sorted(in_namespace - {obj.name for obj in tables}):
             raise ValueError(f"Tables {missing} are not listed in {union.name}")
-        if foreign := sorted({obj.name for obj in classes} - tables):
+        if foreign := sorted({obj.name for obj in tables} - in_namespace):
             raise ValueError(f"{union.name} lists tables of another namespace: {foreign}")
-        datasets.append(
-            DatasetMetaData(
-                name=namespace.rpartition(".")[2],
-                classes=[
-                    AttributeClass(
-                        name=obj.short_name,
-                        attributes=[_attribute(field, obj.short_name, schema) for field in obj.fields],
-                        base=obj.attributes.get("pgm_base"),
-                        is_template="pgm_template" in obj.attributes,
-                    )
-                    for obj in classes
-                ],
-            )
-        )
+        variants: dict[str, dict[str, _Object]] = {}  # template name -> symmetry -> table
+        for obj in tables:
+            if obj.symmetry is not None:
+                variants.setdefault(obj.template_name, {})[obj.symmetry] = obj
+        classes: list[AttributeClass] = []
+        for obj in tables:
+            if obj.symmetry is None or obj.template_name not in {cls.name for cls in classes}:
+                classes.append(_attribute_class(obj, variants.get(obj.template_name, {}), schema))
+        datasets.append(DatasetMetaData(name=namespace.rpartition(".")[2], classes=classes))
     # the order of the attribute datasets does not matter for the output; sort it to be deterministic
     return sorted(datasets, key=lambda dataset: dataset.name)
 
 
+def _components(dataset: _Object, schema: _Schema) -> list[ObjectMapData]:
+    components = []
+    for field in dataset.fields:
+        if field.type.base_type != _VECTOR or field.type.element != _OBJ:
+            raise ValueError(f"{dataset.name}.{field.name} must be a vector of an attribute class, e.g. [Node]")
+        cls = schema.objects[field.type.index]
+        # the variant of a templated class follows from the dataset variant, or else from the component name
+        symmetry = dataset.symmetry or next((p for p in SYMMETRIES if field.name.startswith(f"{p.lower()}_")), None)
+        if cls.symmetry is not None and cls.symmetry != symmetry:
+            expected = symmetry or " or ".join(SYMMETRIES)
+            raise ValueError(f"{dataset.name}.{field.name}: use the {expected} variant, not {cls.name}")
+        components.append(
+            ObjectMapData(
+                names=[field.name], class_name=cls.template_name, deprecated="pgm_deprecated" in field.attributes
+            )
+        )
+    return components
+
+
 def _dataset_maps(schema: _Schema) -> AllDatasetMapData:
-    """The fields of table DatasetDefinitions are the datasets; the fields of each dataset table its components."""
-    datasets = []
+    """The fields of table DatasetDefinitions are the datasets; the fields of each dataset table its components.
+
+    A dataset templated on the symmetry is two fields, sym_<dataset> and asym_<dataset>, with the same components. It is
+    generated where the first of them is.
+    """
+    datasets: dict[str, DatasetMapData] = {}
+    symmetries: dict[str, list[str]] = {}  # templated dataset -> the variants seen
     for dataset_field in schema.object(f"{NAMESPACE}.DatasetDefinitions").fields:
         if dataset_field.type.base_type != _OBJ:
             raise ValueError(f"DatasetDefinitions.{dataset_field.name} must be a table")
         dataset = schema.objects[dataset_field.type.index]
-        components = []
-        for field in dataset.fields:
-            if field.type.base_type != _VECTOR or field.type.element != _OBJ:
-                raise ValueError(f"{dataset.name}.{field.name} must be a vector of an attribute class, e.g. [Node]")
-            components.append(
-                ObjectMapData(
-                    names=[field.name],
-                    class_name=schema.objects[field.type.index].short_name,
-                    deprecated="pgm_deprecated" in field.attributes,
-                )
-            )
-        datasets.append(
-            DatasetMapData(
-                name=dataset_field.name, is_template="pgm_template" in dataset.attributes, components=components
-            )
+        name = dataset_field.name
+        if dataset.symmetry is not None:
+            prefix = f"{dataset.symmetry.lower()}_"
+            if not name.startswith(prefix):
+                raise ValueError(f"DatasetDefinitions.{name} holds {dataset.short_name}: name it {prefix}<dataset>")
+            name = name.removeprefix(prefix)
+            symmetries.setdefault(name, []).append(dataset.symmetry)
+        data = DatasetMapData(
+            name=name, is_template=dataset.symmetry is not None, components=_components(dataset, schema)
         )
-    return AllDatasetMapData(all_datasets=datasets)
+        if name not in datasets:
+            datasets[name] = data
+        elif datasets[name] != data or not data.is_template:
+            raise ValueError(f"Dataset {name} is listed twice, or its sym_ and asym_ variants differ in components")
+    if incomplete := sorted(name for name, seen in symmetries.items() if sorted(seen) != sorted(SYMMETRIES)):
+        raise ValueError(f"Datasets {incomplete} need exactly one sym_ and one asym_ variant")
+    return AllDatasetMapData(all_datasets=list(datasets.values()))
 
 
 def _enum_values(enum: _Enum) -> list[EnumValueData]:
@@ -471,20 +583,30 @@ def load() -> SchemaModel:
 # native generation: flatc's own code generators
 
 # flatc 26.12.11 also has Lua and Nim generators, but they write nothing for a schema with namespaces
-_NATIVE_FLAGS = {
-    "cpp": "--cpp",
-    "csharp": "--csharp",
-    "dart": "--dart",
-    "go": "--go",
-    "java": "--java",
-    "jsonschema": "--jsonschema",
-    "kotlin": "--kotlin",
-    "php": "--php",
-    "python": "--python",
-    "rust": "--rust",
-    "swift": "--swift",
-    "ts": "--ts",
+_NATIVE_FLAGS: dict[str, tuple[str, ...]] = {
+    "cpp": ("--cpp",),
+    "csharp": ("--csharp",),
+    "dart": ("--dart",),
+    "go": ("--go",),
+    # the object API adds a plain class per table (e.g. LineInputT, with nullable optional attributes), next to the
+    # FlatBuffers accessors; the package prefix gives org.lfenergy.power_grid_model.* (see NATIVE_JAVA.md)
+    "java": ("--java", "--gen-object-api", "--java-package-prefix", "org.lfenergy"),
+    "jsonschema": ("--jsonschema",),
+    "kotlin": ("--kotlin",),
+    "php": ("--php",),
+    "python": ("--python",),
+    "rust": ("--rust",),
+    "swift": ("--swift",),
+    "ts": ("--ts",),
 }
+# flatc 26.12.11 rejects optional scalars (= null) for these; they get a copy of the schema without them, in which an
+# absent attribute reads as 0 (false) instead of "not specified"
+_NO_OPTIONAL_SCALARS = {"dart", "jsonschema", "php"}
+
+
+def _without_optional_scalars(schema_dir: Path) -> None:
+    for path in schema_dir.glob("*.fbs"):
+        path.write_text(re.sub(r"^(\s+\w+: [\w.]+) = null\b", r"\1", path.read_text(), flags=re.MULTILINE))
 
 
 def generate_native(languages: list[str], output_dir: Path) -> None:
@@ -492,7 +614,13 @@ def generate_native(languages: list[str], output_dir: Path) -> None:
         language_dir = output_dir / language
         language_dir.mkdir(parents=True, exist_ok=True)
         print(f"Generating {language} with flatc into {language_dir}")
-        _run_flatc(_NATIVE_FLAGS[language], "--gen-all", "-o", str(language_dir), str(ROOT_SCHEMA))
+        with tempfile.TemporaryDirectory() as schema_dir:
+            root_schema = ROOT_SCHEMA
+            if language in _NO_OPTIONAL_SCALARS:
+                shutil.copytree(SCHEMA_DIR, schema_dir, dirs_exist_ok=True)
+                _without_optional_scalars(Path(schema_dir))
+                root_schema = Path(schema_dir) / ROOT_SCHEMA.name
+            _run_flatc(*_NATIVE_FLAGS[language], "--gen-all", "-o", str(language_dir), str(root_schema))
 
 
 FRONTEND = Frontend(

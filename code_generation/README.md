@@ -59,14 +59,18 @@ binary schema (FlatBuffers' reflection format) with the `flatbuffers` Python pac
 `--warnings-as-errors`, so the schema must stay free of warnings.
 
 * **Attribute classes** (`input.fbs`, `update.fbs`, `output.fbs`; namespace `power_grid_model.<dataset>`): one table
-  per class with only its own attributes; `(pgm_base: "BaseInput")` names the base class and `(pgm_template)` marks a
-  class templated on the symmetry. A field is an attribute and its `///` comment its description. The C++ type follows
-  from the FlatBuffers type (`float64` -> `double`, `int32` -> `ID`, `int8` -> `IntS`, `bool` -> `IntS` marked as a
-  boolean, an enum of `enums.fbs` -> that enum, e.g. `type: LoadGenType;`) or from `(pgm_cpp_type: ...)`, which
-  `[float64]` (`RealValue<sym>`, `RealValue<asymmetric_t>`) needs, and `ControlSide` (see below). Use `bool` for an
-  `IntS` that holds 0 or 1 (`status`, `energized`); only flatc's own code (`--native`) is affected by a `bool` not
-  holding `-128` (not available). The union `AttributeClass` at the end of each file lists the
-  classes in the order in which they are generated; every table of the namespace must be in it.
+  per class; `(pgm_base: "BaseInput")` names the base class. FlatBuffers has no inheritance, so a table first repeats
+  all fields of its base class and then lists its own; the frontend checks that the repeated fields equal those of the
+  base class and keeps only the own ones. A class `X` templated on the symmetry is two tables with `(pgm_template)`,
+  `SymX` and `AsymX`, with the same fields. A field is an attribute and its `///` comment its description. The C++
+  type follows from the FlatBuffers type (`float64` -> `double`, `int32` -> `ID`, `int8` -> `IntS`, `bool` -> `IntS`
+  marked as a boolean, an enum of `enums.fbs` -> that enum, e.g. `type: LoadGenType;`, the table `ThreePhase` ->
+  `RealValue<asymmetric_t>`, and a field that is `float64` in `SymX` and `ThreePhase` in `AsymX` ->
+  `RealValue<sym>`) or from `(pgm_cpp_type: ...)`, which only `ControlSide` needs (see below). Use `bool` for an
+  `IntS` that holds 0 or 1 (`status`, `energized`). The attributes of `input` and `update` other than `id` are
+  optional scalars (`= null`); this, like `bool`, only affects flatc's own code (`--native`, see
+  [NATIVE_JAVA.md](NATIVE_JAVA.md)). The union `AttributeClass` at the end of each file lists the classes in the order
+  in which they are generated (a templated class where its first table is); every table of the namespace must be in it.
 * **Enums** (`enums.fbs`, namespace `power_grid_model`): the enums of the C++ core that attributes use, as
   `enum X : int8`. A value has the name of the public (Python) API and the value of the C++ core (`-128` is "not
   available"), its `///` comment is its description and `(pgm_deprecated: "...")` its deprecation message. The table
@@ -76,8 +80,10 @@ binary schema (FlatBuffers' reflection format) with the `flatbuffers` Python pac
   `(pgm_extends: "X")`, whose members are appended to those of `X`. `ControlSide` is the only case
   (`ControlSideBranch3` holds `side_1` = 0, ...), so `control_side` is an `int8 (pgm_cpp_type: "ControlSide")`.
 * **Datasets** (`dataset_definitions.fbs`): the fields of table `DatasetDefinitions` are the datasets, the fields of a
-  dataset table (e.g. `node: [input.NodeInput];`) its components. `(pgm_template)` on a dataset table means it has a
-  `sym_` and an `asym_` variant; `(pgm_deprecated)` marks a deprecated component. Do not use FlatBuffers' own
+  dataset table (e.g. `node: [input.NodeInput];`) its components; a component of a templated class names the `SymX`
+  or `AsymX` table that its name (`sym_load`) or dataset variant says. A dataset with a `sym_` and an `asym_` variant is
+  two fields, `sym_output: SymOutputDataset;` and `asym_output: AsymOutputDataset;`, of tables with `(pgm_template)` and
+  the same components; `(pgm_deprecated)` marks a deprecated component. Do not use FlatBuffers' own
   `deprecated`: it removes the field from the generated code.
 * **Error codes** (`error_codes.fbs`): `enum ErrorCode : uint32`. Each byte of a value is the index in one level of the
   hierarchy, so the base error code, the index and the order of the generated code all follow from the value; the
@@ -94,8 +100,11 @@ an error code, edit the `.fbs` files and run `code_gen.py`.
 
 `--native` runs flatc's own generators (`cpp`, `csharp`, `dart`, `go`, `java`, `jsonschema`, `kotlin`, `php`,
 `python`, `rust`, `swift`, `ts`). They produce FlatBuffers readers and builders for the tables and plain enums for
-`ErrorCode` and the enums of the attributes; they know nothing of the `pgm_*` attributes (e.g. a table lacks the attributes of its base class).
-power-grid-model does not use them.
+`ErrorCode` and the enums of the attributes; they know nothing of the `pgm_*` attributes, which is why the schema
+repeats inherited fields and splits templated classes. Java also gets flatc's object API (a plain class per table) and
+the package `org.lfenergy.power_grid_model`; [NATIVE_JAVA.md](NATIVE_JAVA.md) compares it with the Java of our
+templates. flatc rejects optional scalars for `dart`, `jsonschema` and `php`; those get a copy of the schema without
+them. power-grid-model does not use the native output.
 
 ## Targets
 

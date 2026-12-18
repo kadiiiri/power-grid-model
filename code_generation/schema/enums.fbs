@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-// The enums of the C++ core that attributes use as their type, e.g. `type: LoadGenType;`. They are stored as IntS,
-// hence `int8`.
+// The enums of the C++ core that attributes use as their type, and ThreePhase. The enums are used as e.g.
+// `type: LoadGenType;`. They are stored as IntS, hence `int8`.
 // - The /// comments are the descriptions. A value name is the name in the public (Python) API, its value the value in
 //   the C++ core; -128 (na_IntS) is "not available".
 // - FlatBuffers sorts enum values by value, so the generated code lists the non-negative values in ascending order and
@@ -144,6 +144,17 @@ enum AngleMeasurementType : int8 {
   local_angle = 0,
   /// The angle is relative to the global voltage angle.
   global_angle = 1,
+}
+
+/// A value per phase: an attribute of type RealValue<asymmetric_t>. A table rather than a struct: the object API of
+/// flatc (--gen-object-api) then leaves an absent value null instead of filling in zeros.
+table ThreePhase {
+  /// Phase a.
+  a: float64;
+  /// Phase b.
+  b: float64;
+  /// Phase c.
+  c: float64;
 }
 
 /// The enums, in the order in which they are generated (FlatBuffers sorts enums by name). Only orders them; it holds no

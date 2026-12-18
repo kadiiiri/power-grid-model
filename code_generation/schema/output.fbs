@@ -2,13 +2,18 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-// Attribute classes of the output dataset: one table per class, listing only the attributes of the class itself.
-// - (pgm_base: "X"): derives from attribute class X. (pgm_template): templated on the symmetry.
+// Attribute classes of the output dataset: one table per class (two for a class templated on the symmetry).
+// - (pgm_base: "X"): derives from attribute class X. FlatBuffers has no inheritance, so a table first repeats every
+//   field of X (including those X inherits), then lists its own; code_gen.py checks that the repeated fields equal
+//   those of X. The generated code of flatc thus has every attribute of a class.
+// - (pgm_template): templated on the symmetry. Such a class X is two tables, SymX and AsymX, with the same fields;
+//   an attribute that is float64 in SymX and ThreePhase in AsymX is a RealValue<sym>.
 // - Each field is an attribute; its /// comment is its description. Its C++ type follows from the FlatBuffers type
 //   or from (pgm_cpp_type), see pgm_attributes.fbs. An enum of the C++ core is the enum of enums.fbs; an IntS that
-//   holds 0 or 1 (e.g. a status) is a bool.
+//   holds 0 or 1 (e.g. a status) is a bool; ThreePhase is a RealValue<asymmetric_t>.
 // - union AttributeClass at the end orders the classes. Every table of this namespace must be listed there.
 
+include "enums.fbs";
 include "pgm_attributes.fbs";
 
 namespace power_grid_model.output;
@@ -20,41 +25,105 @@ table BaseOutput {
   energized: bool;
 }
 
-table NodeOutput (pgm_base: "BaseOutput", pgm_template) {
+table SymNodeOutput (pgm_base: "BaseOutput", pgm_template) {
+  // inherited from BaseOutput
+  /// ID of the object
+  id: int32;
+  /// whether the object is energized
+  energized: bool;
+  // own attributes
   /// voltage magnitude and angle
-  u_pu: [float64] (pgm_cpp_type: "RealValue<sym>");
+  u_pu: float64;
   /// voltage magnitude and angle
-  u: [float64] (pgm_cpp_type: "RealValue<sym>");
+  u: float64;
   /// voltage magnitude and angle
-  u_angle: [float64] (pgm_cpp_type: "RealValue<sym>");
+  u_angle: float64;
   /// node injection
-  p: [float64] (pgm_cpp_type: "RealValue<sym>");
+  p: float64;
   /// node injection
-  q: [float64] (pgm_cpp_type: "RealValue<sym>");
+  q: float64;
 }
 
-table BranchOutput (pgm_base: "BaseOutput", pgm_template) {
+table AsymNodeOutput (pgm_base: "BaseOutput", pgm_template) {
+  // inherited from BaseOutput
+  /// ID of the object
+  id: int32;
+  /// whether the object is energized
+  energized: bool;
+  // own attributes
+  /// voltage magnitude and angle
+  u_pu: ThreePhase;
+  /// voltage magnitude and angle
+  u: ThreePhase;
+  /// voltage magnitude and angle
+  u_angle: ThreePhase;
+  /// node injection
+  p: ThreePhase;
+  /// node injection
+  q: ThreePhase;
+}
+
+table SymBranchOutput (pgm_base: "BaseOutput", pgm_template) {
+  // inherited from BaseOutput
+  /// ID of the object
+  id: int32;
+  /// whether the object is energized
+  energized: bool;
+  // own attributes
   /// loading of the branch
   loading: float64;
   /// power flow at from-side
-  p_from: [float64] (pgm_cpp_type: "RealValue<sym>");
+  p_from: float64;
   /// power flow at from-side
-  q_from: [float64] (pgm_cpp_type: "RealValue<sym>");
+  q_from: float64;
   /// power flow at from-side
-  i_from: [float64] (pgm_cpp_type: "RealValue<sym>");
+  i_from: float64;
   /// power flow at from-side
-  s_from: [float64] (pgm_cpp_type: "RealValue<sym>");
+  s_from: float64;
   /// power flow at to-side
-  p_to: [float64] (pgm_cpp_type: "RealValue<sym>");
+  p_to: float64;
   /// power flow at to-side
-  q_to: [float64] (pgm_cpp_type: "RealValue<sym>");
+  q_to: float64;
   /// power flow at to-side
-  i_to: [float64] (pgm_cpp_type: "RealValue<sym>");
+  i_to: float64;
   /// power flow at to-side
-  s_to: [float64] (pgm_cpp_type: "RealValue<sym>");
+  s_to: float64;
 }
 
-table Branch3Output (pgm_base: "BaseOutput", pgm_template) {
+table AsymBranchOutput (pgm_base: "BaseOutput", pgm_template) {
+  // inherited from BaseOutput
+  /// ID of the object
+  id: int32;
+  /// whether the object is energized
+  energized: bool;
+  // own attributes
+  /// loading of the branch
+  loading: float64;
+  /// power flow at from-side
+  p_from: ThreePhase;
+  /// power flow at from-side
+  q_from: ThreePhase;
+  /// power flow at from-side
+  i_from: ThreePhase;
+  /// power flow at from-side
+  s_from: ThreePhase;
+  /// power flow at to-side
+  p_to: ThreePhase;
+  /// power flow at to-side
+  q_to: ThreePhase;
+  /// power flow at to-side
+  i_to: ThreePhase;
+  /// power flow at to-side
+  s_to: ThreePhase;
+}
+
+table SymBranch3Output (pgm_base: "BaseOutput", pgm_template) {
+  // inherited from BaseOutput
+  /// ID of the object
+  id: int32;
+  /// whether the object is energized
+  energized: bool;
+  // own attributes
   /// loading of the branch at side 1
   loading_1: float64;
   /// loading of the branch at side 2
@@ -64,139 +133,328 @@ table Branch3Output (pgm_base: "BaseOutput", pgm_template) {
   /// loading of the branch
   loading: float64;
   /// power flow at side 1
-  p_1: [float64] (pgm_cpp_type: "RealValue<sym>");
+  p_1: float64;
   /// power flow at side 1
-  q_1: [float64] (pgm_cpp_type: "RealValue<sym>");
+  q_1: float64;
   /// power flow at side 1
-  i_1: [float64] (pgm_cpp_type: "RealValue<sym>");
+  i_1: float64;
   /// power flow at side 1
-  s_1: [float64] (pgm_cpp_type: "RealValue<sym>");
+  s_1: float64;
   /// power flow at side 2
-  p_2: [float64] (pgm_cpp_type: "RealValue<sym>");
+  p_2: float64;
   /// power flow at side 2
-  q_2: [float64] (pgm_cpp_type: "RealValue<sym>");
+  q_2: float64;
   /// power flow at side 2
-  i_2: [float64] (pgm_cpp_type: "RealValue<sym>");
+  i_2: float64;
   /// power flow at side 2
-  s_2: [float64] (pgm_cpp_type: "RealValue<sym>");
+  s_2: float64;
   /// power flow at side 3
-  p_3: [float64] (pgm_cpp_type: "RealValue<sym>");
+  p_3: float64;
   /// power flow at side 3
-  q_3: [float64] (pgm_cpp_type: "RealValue<sym>");
+  q_3: float64;
   /// power flow at side 3
-  i_3: [float64] (pgm_cpp_type: "RealValue<sym>");
+  i_3: float64;
   /// power flow at side 3
-  s_3: [float64] (pgm_cpp_type: "RealValue<sym>");
+  s_3: float64;
 }
 
-table ApplianceOutput (pgm_base: "BaseOutput", pgm_template) {
-  /// power flow of the appliance
-  p: [float64] (pgm_cpp_type: "RealValue<sym>");
-  /// power flow of the appliance
-  q: [float64] (pgm_cpp_type: "RealValue<sym>");
-  /// power flow of the appliance
-  i: [float64] (pgm_cpp_type: "RealValue<sym>");
-  /// power flow of the appliance
-  s: [float64] (pgm_cpp_type: "RealValue<sym>");
-  /// power flow of the appliance
-  pf: [float64] (pgm_cpp_type: "RealValue<sym>");
+table AsymBranch3Output (pgm_base: "BaseOutput", pgm_template) {
+  // inherited from BaseOutput
+  /// ID of the object
+  id: int32;
+  /// whether the object is energized
+  energized: bool;
+  // own attributes
+  /// loading of the branch at side 1
+  loading_1: float64;
+  /// loading of the branch at side 2
+  loading_2: float64;
+  /// loading of the branch at side 3
+  loading_3: float64;
+  /// loading of the branch
+  loading: float64;
+  /// power flow at side 1
+  p_1: ThreePhase;
+  /// power flow at side 1
+  q_1: ThreePhase;
+  /// power flow at side 1
+  i_1: ThreePhase;
+  /// power flow at side 1
+  s_1: ThreePhase;
+  /// power flow at side 2
+  p_2: ThreePhase;
+  /// power flow at side 2
+  q_2: ThreePhase;
+  /// power flow at side 2
+  i_2: ThreePhase;
+  /// power flow at side 2
+  s_2: ThreePhase;
+  /// power flow at side 3
+  p_3: ThreePhase;
+  /// power flow at side 3
+  q_3: ThreePhase;
+  /// power flow at side 3
+  i_3: ThreePhase;
+  /// power flow at side 3
+  s_3: ThreePhase;
 }
 
-table VoltageSensorOutput (pgm_base: "BaseOutput", pgm_template) {
-  /// deviation between the measured value and calculated value
-  u_residual: [float64] (pgm_cpp_type: "RealValue<sym>");
-  /// deviation between the measured value and calculated value
-  u_angle_residual: [float64] (pgm_cpp_type: "RealValue<sym>");
+table SymApplianceOutput (pgm_base: "BaseOutput", pgm_template) {
+  // inherited from BaseOutput
+  /// ID of the object
+  id: int32;
+  /// whether the object is energized
+  energized: bool;
+  // own attributes
+  /// power flow of the appliance
+  p: float64;
+  /// power flow of the appliance
+  q: float64;
+  /// power flow of the appliance
+  i: float64;
+  /// power flow of the appliance
+  s: float64;
+  /// power flow of the appliance
+  pf: float64;
 }
 
-table PowerSensorOutput (pgm_base: "BaseOutput", pgm_template) {
-  /// deviation between the measured value and calculated value
-  p_residual: [float64] (pgm_cpp_type: "RealValue<sym>");
-  /// deviation between the measured value and calculated value
-  q_residual: [float64] (pgm_cpp_type: "RealValue<sym>");
+table AsymApplianceOutput (pgm_base: "BaseOutput", pgm_template) {
+  // inherited from BaseOutput
+  /// ID of the object
+  id: int32;
+  /// whether the object is energized
+  energized: bool;
+  // own attributes
+  /// power flow of the appliance
+  p: ThreePhase;
+  /// power flow of the appliance
+  q: ThreePhase;
+  /// power flow of the appliance
+  i: ThreePhase;
+  /// power flow of the appliance
+  s: ThreePhase;
+  /// power flow of the appliance
+  pf: ThreePhase;
 }
 
-table FaultOutput (pgm_base: "BaseOutput") {}
+table SymVoltageSensorOutput (pgm_base: "BaseOutput", pgm_template) {
+  // inherited from BaseOutput
+  /// ID of the object
+  id: int32;
+  /// whether the object is energized
+  energized: bool;
+  // own attributes
+  /// deviation between the measured value and calculated value
+  u_residual: float64;
+  /// deviation between the measured value and calculated value
+  u_angle_residual: float64;
+}
+
+table AsymVoltageSensorOutput (pgm_base: "BaseOutput", pgm_template) {
+  // inherited from BaseOutput
+  /// ID of the object
+  id: int32;
+  /// whether the object is energized
+  energized: bool;
+  // own attributes
+  /// deviation between the measured value and calculated value
+  u_residual: ThreePhase;
+  /// deviation between the measured value and calculated value
+  u_angle_residual: ThreePhase;
+}
+
+table SymPowerSensorOutput (pgm_base: "BaseOutput", pgm_template) {
+  // inherited from BaseOutput
+  /// ID of the object
+  id: int32;
+  /// whether the object is energized
+  energized: bool;
+  // own attributes
+  /// deviation between the measured value and calculated value
+  p_residual: float64;
+  /// deviation between the measured value and calculated value
+  q_residual: float64;
+}
+
+table AsymPowerSensorOutput (pgm_base: "BaseOutput", pgm_template) {
+  // inherited from BaseOutput
+  /// ID of the object
+  id: int32;
+  /// whether the object is energized
+  energized: bool;
+  // own attributes
+  /// deviation between the measured value and calculated value
+  p_residual: ThreePhase;
+  /// deviation between the measured value and calculated value
+  q_residual: ThreePhase;
+}
+
+table FaultOutput (pgm_base: "BaseOutput") {
+  // inherited from BaseOutput
+  /// ID of the object
+  id: int32;
+  /// whether the object is energized
+  energized: bool;
+}
 
 table FaultShortCircuitOutput (pgm_base: "BaseOutput") {
+  // inherited from BaseOutput
+  /// ID of the object
+  id: int32;
+  /// whether the object is energized
+  energized: bool;
+  // own attributes
   /// three phase short circuit current magnitude
-  i_f: [float64] (pgm_cpp_type: "RealValue<asymmetric_t>");
+  i_f: ThreePhase;
   /// three phase short circuit current angle
-  i_f_angle: [float64] (pgm_cpp_type: "RealValue<asymmetric_t>");
+  i_f_angle: ThreePhase;
 }
 
 table NodeShortCircuitOutput (pgm_base: "BaseOutput") {
+  // inherited from BaseOutput
+  /// ID of the object
+  id: int32;
+  /// whether the object is energized
+  energized: bool;
+  // own attributes
   /// initial three phase line-to-ground short circuit voltage magnitude and angle
-  u_pu: [float64] (pgm_cpp_type: "RealValue<asymmetric_t>");
+  u_pu: ThreePhase;
   /// initial three phase line-to-ground short circuit voltage magnitude and angle
-  u: [float64] (pgm_cpp_type: "RealValue<asymmetric_t>");
+  u: ThreePhase;
   /// initial three phase line-to-ground short circuit voltage magnitude and angle
-  u_angle: [float64] (pgm_cpp_type: "RealValue<asymmetric_t>");
+  u_angle: ThreePhase;
 }
 
 table BranchShortCircuitOutput (pgm_base: "BaseOutput") {
+  // inherited from BaseOutput
+  /// ID of the object
+  id: int32;
+  /// whether the object is energized
+  energized: bool;
+  // own attributes
   /// initial three phase short circuit current flow at from-side
-  i_from: [float64] (pgm_cpp_type: "RealValue<asymmetric_t>");
+  i_from: ThreePhase;
   /// initial three phase short circuit current flow at from-side
-  i_from_angle: [float64] (pgm_cpp_type: "RealValue<asymmetric_t>");
+  i_from_angle: ThreePhase;
   /// initial three phase short circuit current flow at to-side
-  i_to: [float64] (pgm_cpp_type: "RealValue<asymmetric_t>");
+  i_to: ThreePhase;
   /// initial three phase short circuit current flow at to-side
-  i_to_angle: [float64] (pgm_cpp_type: "RealValue<asymmetric_t>");
+  i_to_angle: ThreePhase;
 }
 
 table Branch3ShortCircuitOutput (pgm_base: "BaseOutput") {
+  // inherited from BaseOutput
+  /// ID of the object
+  id: int32;
+  /// whether the object is energized
+  energized: bool;
+  // own attributes
   /// initial three phase short circuit current flow at side 1
-  i_1: [float64] (pgm_cpp_type: "RealValue<asymmetric_t>");
+  i_1: ThreePhase;
   /// initial three phase short circuit current flow at side 1
-  i_1_angle: [float64] (pgm_cpp_type: "RealValue<asymmetric_t>");
+  i_1_angle: ThreePhase;
   /// initial three phase short circuit current flow at side 2
-  i_2: [float64] (pgm_cpp_type: "RealValue<asymmetric_t>");
+  i_2: ThreePhase;
   /// initial three phase short circuit current flow at side 2
-  i_2_angle: [float64] (pgm_cpp_type: "RealValue<asymmetric_t>");
+  i_2_angle: ThreePhase;
   /// initial three phase short circuit current flow at side 3
-  i_3: [float64] (pgm_cpp_type: "RealValue<asymmetric_t>");
+  i_3: ThreePhase;
   /// initial three phase short circuit current flow at side 3
-  i_3_angle: [float64] (pgm_cpp_type: "RealValue<asymmetric_t>");
+  i_3_angle: ThreePhase;
 }
 
 table ApplianceShortCircuitOutput (pgm_base: "BaseOutput") {
+  // inherited from BaseOutput
+  /// ID of the object
+  id: int32;
+  /// whether the object is energized
+  energized: bool;
+  // own attributes
   /// initial three phase short circuit current flow of the appliance
-  i: [float64] (pgm_cpp_type: "RealValue<asymmetric_t>");
+  i: ThreePhase;
   /// initial three phase short circuit current flow of the appliance
-  i_angle: [float64] (pgm_cpp_type: "RealValue<asymmetric_t>");
+  i_angle: ThreePhase;
 }
 
-table SensorShortCircuitOutput (pgm_base: "BaseOutput") {}
+table SensorShortCircuitOutput (pgm_base: "BaseOutput") {
+  // inherited from BaseOutput
+  /// ID of the object
+  id: int32;
+  /// whether the object is energized
+  energized: bool;
+}
 
 table TransformerTapRegulatorOutput (pgm_base: "BaseOutput") {
+  // inherited from BaseOutput
+  /// ID of the object
+  id: int32;
+  /// whether the object is energized
+  energized: bool;
+  // own attributes
   /// result of regulated tap position
   tap_pos: int8;
 }
 
 table VoltageRegulatorOutput (pgm_base: "BaseOutput") {
+  // inherited from BaseOutput
+  /// ID of the object
+  id: int32;
+  /// whether the object is energized
+  energized: bool;
+  // own attributes
   /// indicates whether voltage limits are violated
   limit_violated: int8;
 }
 
-table RegulatorShortCircuitOutput (pgm_base: "BaseOutput") {}
+table RegulatorShortCircuitOutput (pgm_base: "BaseOutput") {
+  // inherited from BaseOutput
+  /// ID of the object
+  id: int32;
+  /// whether the object is energized
+  energized: bool;
+}
 
-table CurrentSensorOutput (pgm_base: "BaseOutput", pgm_template) {
+table SymCurrentSensorOutput (pgm_base: "BaseOutput", pgm_template) {
+  // inherited from BaseOutput
+  /// ID of the object
+  id: int32;
+  /// whether the object is energized
+  energized: bool;
+  // own attributes
   /// deviation between the measured value and calculated value
-  i_residual: [float64] (pgm_cpp_type: "RealValue<sym>");
+  i_residual: float64;
   /// deviation between the measured value and calculated value
-  i_angle_residual: [float64] (pgm_cpp_type: "RealValue<sym>");
+  i_angle_residual: float64;
+}
+
+table AsymCurrentSensorOutput (pgm_base: "BaseOutput", pgm_template) {
+  // inherited from BaseOutput
+  /// ID of the object
+  id: int32;
+  /// whether the object is energized
+  energized: bool;
+  // own attributes
+  /// deviation between the measured value and calculated value
+  i_residual: ThreePhase;
+  /// deviation between the measured value and calculated value
+  i_angle_residual: ThreePhase;
 }
 
 /// The attribute classes of this dataset, in the order in which they are generated.
 union AttributeClass {
   BaseOutput,
-  NodeOutput,
-  BranchOutput,
-  Branch3Output,
-  ApplianceOutput,
-  VoltageSensorOutput,
-  PowerSensorOutput,
+  SymNodeOutput,
+  AsymNodeOutput,
+  SymBranchOutput,
+  AsymBranchOutput,
+  SymBranch3Output,
+  AsymBranch3Output,
+  SymApplianceOutput,
+  AsymApplianceOutput,
+  SymVoltageSensorOutput,
+  AsymVoltageSensorOutput,
+  SymPowerSensorOutput,
+  AsymPowerSensorOutput,
   FaultOutput,
   FaultShortCircuitOutput,
   NodeShortCircuitOutput,
@@ -207,5 +465,6 @@ union AttributeClass {
   TransformerTapRegulatorOutput,
   VoltageRegulatorOutput,
   RegulatorShortCircuitOutput,
-  CurrentSensorOutput,
+  SymCurrentSensorOutput,
+  AsymCurrentSensorOutput,
 }

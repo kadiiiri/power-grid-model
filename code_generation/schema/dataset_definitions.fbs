@@ -4,8 +4,11 @@
 
 // The datasets and their components.
 // - Table DatasetDefinitions at the end lists the datasets: each field is a dataset, named after it.
-// - Each field of a dataset table is a component, named after it, holding a vector of its attribute class.
-//   (pgm_deprecated) marks a deprecated component. (pgm_template) marks a dataset with a sym_ and an asym_ variant.
+// - Each field of a dataset table is a component, named after it, holding a vector of its attribute class: of the
+//   SymX or AsymX variant of a class X templated on the symmetry, as the component (sym_load, asym_load) or the
+//   dataset variant says. (pgm_deprecated) marks a deprecated component.
+// - A dataset with a sym_ and an asym_ variant (e.g. output) is two fields, sym_<dataset> and asym_<dataset>, of the
+//   tables Sym<Dataset>Dataset and Asym<Dataset>Dataset with (pgm_template) and the same components.
 // Datasets and components are generated in the order of their fields.
 
 include "input.fbs";
@@ -24,45 +27,71 @@ table InputDataset {
   transformer: [input.TransformerInput];
   transformer_tap_regulator: [input.TransformerTapRegulatorInput];
   three_winding_transformer: [input.ThreeWindingTransformerInput];
-  sym_load: [input.LoadGenInput];
-  sym_gen: [input.LoadGenInput];
-  asym_load: [input.LoadGenInput];
-  asym_gen: [input.LoadGenInput];
+  sym_load: [input.SymLoadGenInput];
+  sym_gen: [input.SymLoadGenInput];
+  asym_load: [input.AsymLoadGenInput];
+  asym_gen: [input.AsymLoadGenInput];
   voltage_regulator: [input.VoltageRegulatorInput];
   shunt: [input.ShuntInput];
   source: [input.SourceInput];
-  sym_voltage_sensor: [input.VoltageSensorInput];
-  asym_voltage_sensor: [input.VoltageSensorInput];
-  sym_power_sensor: [input.PowerSensorInput];
-  asym_power_sensor: [input.PowerSensorInput];
-  sym_current_sensor: [input.CurrentSensorInput];
-  asym_current_sensor: [input.CurrentSensorInput];
+  sym_voltage_sensor: [input.SymVoltageSensorInput];
+  asym_voltage_sensor: [input.AsymVoltageSensorInput];
+  sym_power_sensor: [input.SymPowerSensorInput];
+  asym_power_sensor: [input.AsymPowerSensorInput];
+  sym_current_sensor: [input.SymCurrentSensorInput];
+  asym_current_sensor: [input.AsymCurrentSensorInput];
   fault: [input.FaultInput];
 }
 
-/// Components of the output dataset.
-table OutputDataset (pgm_template) {
-  node: [output.NodeOutput];
-  line: [output.BranchOutput];
-  link: [output.BranchOutput];
-  transformer: [output.BranchOutput];
-  generic_branch: [output.BranchOutput];
-  asym_line: [output.BranchOutput];
+/// Components of the sym_output dataset (symmetric calculation).
+table SymOutputDataset (pgm_template) {
+  node: [output.SymNodeOutput];
+  line: [output.SymBranchOutput];
+  link: [output.SymBranchOutput];
+  transformer: [output.SymBranchOutput];
+  generic_branch: [output.SymBranchOutput];
+  asym_line: [output.SymBranchOutput];
   transformer_tap_regulator: [output.TransformerTapRegulatorOutput];
-  three_winding_transformer: [output.Branch3Output];
-  sym_load: [output.ApplianceOutput];
-  sym_gen: [output.ApplianceOutput];
-  asym_load: [output.ApplianceOutput];
-  asym_gen: [output.ApplianceOutput];
-  shunt: [output.ApplianceOutput];
-  source: [output.ApplianceOutput];
+  three_winding_transformer: [output.SymBranch3Output];
+  sym_load: [output.SymApplianceOutput];
+  sym_gen: [output.SymApplianceOutput];
+  asym_load: [output.SymApplianceOutput];
+  asym_gen: [output.SymApplianceOutput];
+  shunt: [output.SymApplianceOutput];
+  source: [output.SymApplianceOutput];
   voltage_regulator: [output.VoltageRegulatorOutput];
-  sym_voltage_sensor: [output.VoltageSensorOutput];
-  asym_voltage_sensor: [output.VoltageSensorOutput];
-  sym_power_sensor: [output.PowerSensorOutput];
-  asym_power_sensor: [output.PowerSensorOutput];
-  sym_current_sensor: [output.CurrentSensorOutput];
-  asym_current_sensor: [output.CurrentSensorOutput];
+  sym_voltage_sensor: [output.SymVoltageSensorOutput];
+  asym_voltage_sensor: [output.SymVoltageSensorOutput];
+  sym_power_sensor: [output.SymPowerSensorOutput];
+  asym_power_sensor: [output.SymPowerSensorOutput];
+  sym_current_sensor: [output.SymCurrentSensorOutput];
+  asym_current_sensor: [output.SymCurrentSensorOutput];
+  fault: [output.FaultOutput] (pgm_deprecated);
+}
+
+/// Components of the asym_output dataset (asymmetric calculation).
+table AsymOutputDataset (pgm_template) {
+  node: [output.AsymNodeOutput];
+  line: [output.AsymBranchOutput];
+  link: [output.AsymBranchOutput];
+  transformer: [output.AsymBranchOutput];
+  generic_branch: [output.AsymBranchOutput];
+  asym_line: [output.AsymBranchOutput];
+  transformer_tap_regulator: [output.TransformerTapRegulatorOutput];
+  three_winding_transformer: [output.AsymBranch3Output];
+  sym_load: [output.AsymApplianceOutput];
+  sym_gen: [output.AsymApplianceOutput];
+  asym_load: [output.AsymApplianceOutput];
+  asym_gen: [output.AsymApplianceOutput];
+  shunt: [output.AsymApplianceOutput];
+  source: [output.AsymApplianceOutput];
+  voltage_regulator: [output.VoltageRegulatorOutput];
+  sym_voltage_sensor: [output.AsymVoltageSensorOutput];
+  asym_voltage_sensor: [output.AsymVoltageSensorOutput];
+  sym_power_sensor: [output.AsymPowerSensorOutput];
+  asym_power_sensor: [output.AsymPowerSensorOutput];
+  sym_current_sensor: [output.AsymCurrentSensorOutput];
+  asym_current_sensor: [output.AsymCurrentSensorOutput];
   fault: [output.FaultOutput] (pgm_deprecated);
 }
 
@@ -75,19 +104,19 @@ table UpdateDataset {
   transformer: [update.TransformerUpdate];
   transformer_tap_regulator: [update.TransformerTapRegulatorUpdate];
   three_winding_transformer: [update.ThreeWindingTransformerUpdate];
-  sym_load: [update.LoadGenUpdate];
-  sym_gen: [update.LoadGenUpdate];
-  asym_load: [update.LoadGenUpdate];
-  asym_gen: [update.LoadGenUpdate];
+  sym_load: [update.SymLoadGenUpdate];
+  sym_gen: [update.SymLoadGenUpdate];
+  asym_load: [update.AsymLoadGenUpdate];
+  asym_gen: [update.AsymLoadGenUpdate];
   voltage_regulator: [update.VoltageRegulatorUpdate];
   shunt: [update.ApplianceUpdate];
   source: [update.SourceUpdate];
-  sym_voltage_sensor: [update.VoltageSensorUpdate];
-  asym_voltage_sensor: [update.VoltageSensorUpdate];
-  sym_power_sensor: [update.PowerSensorUpdate];
-  asym_power_sensor: [update.PowerSensorUpdate];
-  sym_current_sensor: [update.CurrentSensorUpdate];
-  asym_current_sensor: [update.CurrentSensorUpdate];
+  sym_voltage_sensor: [update.SymVoltageSensorUpdate];
+  asym_voltage_sensor: [update.AsymVoltageSensorUpdate];
+  sym_power_sensor: [update.SymPowerSensorUpdate];
+  asym_power_sensor: [update.AsymPowerSensorUpdate];
+  sym_current_sensor: [update.SymCurrentSensorUpdate];
+  asym_current_sensor: [update.AsymCurrentSensorUpdate];
   fault: [update.FaultUpdate];
 }
 
@@ -119,7 +148,8 @@ table ScOutputDataset {
 /// All datasets.
 table DatasetDefinitions {
   input: InputDataset;
-  output: OutputDataset;
+  sym_output: SymOutputDataset;
+  asym_output: AsymOutputDataset;
   update: UpdateDataset;
   sc_output: ScOutputDataset;
 }

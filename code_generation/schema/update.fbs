@@ -2,12 +2,18 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-// Attribute classes of the update dataset: one table per class, listing only the attributes of the class itself.
-// - (pgm_base: "X"): derives from attribute class X. (pgm_template): templated on the symmetry.
+// Attribute classes of the update dataset: one table per class (two for a class templated on the symmetry).
+// - (pgm_base: "X"): derives from attribute class X. FlatBuffers has no inheritance, so a table first repeats every
+//   field of X (including those X inherits), then lists its own; code_gen.py checks that the repeated fields equal
+//   those of X. The generated code of flatc thus has every attribute of a class.
+// - (pgm_template): templated on the symmetry. Such a class X is two tables, SymX and AsymX, with the same fields;
+//   an attribute that is float64 in SymX and ThreePhase in AsymX is a RealValue<sym>.
 // - Each field is an attribute; its /// comment is its description. Its C++ type follows from the FlatBuffers type
 //   or from (pgm_cpp_type), see pgm_attributes.fbs. An enum of the C++ core is the enum of enums.fbs; an IntS that
-//   holds 0 or 1 (e.g. a status) is a bool.
+//   holds 0 or 1 (e.g. a status) is a bool; ThreePhase is a RealValue<asymmetric_t>.
 // - union AttributeClass at the end orders the classes. Every table of this namespace must be listed there.
+// - An attribute other than the id is optional (= null): absent means "not specified", as na_IntS, na_IntID and NaN
+//   in the C API.
 
 include "enums.fbs";
 include "pgm_attributes.fbs";
@@ -20,138 +26,284 @@ table BaseUpdate {
 }
 
 table BranchUpdate (pgm_base: "BaseUpdate") {
+  // inherited from BaseUpdate
+  /// ID of the object
+  id: int32;
+  // own attributes
   /// whether the branch is connected at each side
-  from_status: bool;
+  from_status: bool = null;
   /// whether the branch is connected at each side
-  to_status: bool;
+  to_status: bool = null;
 }
 
 table Branch3Update (pgm_base: "BaseUpdate") {
+  // inherited from BaseUpdate
+  /// ID of the object
+  id: int32;
+  // own attributes
   /// whether the branch is connected at each side
-  status_1: bool;
+  status_1: bool = null;
   /// whether the branch is connected at each side
-  status_2: bool;
+  status_2: bool = null;
   /// whether the branch is connected at each side
-  status_3: bool;
+  status_3: bool = null;
 }
 
 table ApplianceUpdate (pgm_base: "BaseUpdate") {
+  // inherited from BaseUpdate
+  /// ID of the object
+  id: int32;
+  // own attributes
   /// whether the appliance is connected
-  status: bool;
+  status: bool = null;
 }
 
 table TransformerUpdate (pgm_base: "BranchUpdate") {
+  // inherited from BaseUpdate
+  /// ID of the object
+  id: int32;
+  // inherited from BranchUpdate
+  /// whether the branch is connected at each side
+  from_status: bool = null;
+  /// whether the branch is connected at each side
+  to_status: bool = null;
+  // own attributes
   /// tap changer parameters
-  tap_pos: int8;
+  tap_pos: int8 = null;
 }
 
 table ThreeWindingTransformerUpdate (pgm_base: "Branch3Update") {
+  // inherited from BaseUpdate
+  /// ID of the object
+  id: int32;
+  // inherited from Branch3Update
+  /// whether the branch is connected at each side
+  status_1: bool = null;
+  /// whether the branch is connected at each side
+  status_2: bool = null;
+  /// whether the branch is connected at each side
+  status_3: bool = null;
+  // own attributes
   /// tap changer parameters
-  tap_pos: int8;
+  tap_pos: int8 = null;
 }
 
-table LoadGenUpdate (pgm_base: "ApplianceUpdate", pgm_template) {
+table SymLoadGenUpdate (pgm_base: "ApplianceUpdate", pgm_template) {
+  // inherited from BaseUpdate
+  /// ID of the object
+  id: int32;
+  // inherited from ApplianceUpdate
+  /// whether the appliance is connected
+  status: bool = null;
+  // own attributes
   /// specified active/reactive power
-  p_specified: [float64] (pgm_cpp_type: "RealValue<sym>");
+  p_specified: float64 = null;
   /// specified active/reactive power
-  q_specified: [float64] (pgm_cpp_type: "RealValue<sym>");
+  q_specified: float64 = null;
+}
+
+table AsymLoadGenUpdate (pgm_base: "ApplianceUpdate", pgm_template) {
+  // inherited from BaseUpdate
+  /// ID of the object
+  id: int32;
+  // inherited from ApplianceUpdate
+  /// whether the appliance is connected
+  status: bool = null;
+  // own attributes
+  /// specified active/reactive power
+  p_specified: ThreePhase;
+  /// specified active/reactive power
+  q_specified: ThreePhase;
 }
 
 table SourceUpdate (pgm_base: "ApplianceUpdate") {
+  // inherited from BaseUpdate
+  /// ID of the object
+  id: int32;
+  // inherited from ApplianceUpdate
+  /// whether the appliance is connected
+  status: bool = null;
+  // own attributes
   /// reference voltage
-  u_ref: float64;
+  u_ref: float64 = null;
   /// reference voltage
-  u_ref_angle: float64;
+  u_ref_angle: float64 = null;
   /// short circuit capacity
-  sk: float64;
+  sk: float64 = null;
   /// short circuit capacity
-  rx_ratio: float64;
+  rx_ratio: float64 = null;
   /// short circuit capacity
-  z01_ratio: float64;
+  z01_ratio: float64 = null;
 }
 
 table ShuntUpdate (pgm_base: "ApplianceUpdate") {
+  // inherited from BaseUpdate
+  /// ID of the object
+  id: int32;
+  // inherited from ApplianceUpdate
+  /// whether the appliance is connected
+  status: bool = null;
+  // own attributes
   /// positive sequence admittance
-  g1: float64;
+  g1: float64 = null;
   /// positive sequence admittance
-  b1: float64;
+  b1: float64 = null;
   /// zero sequence admittance
-  g0: float64;
+  g0: float64 = null;
   /// zero sequence admittance
-  b0: float64;
+  b0: float64 = null;
 }
 
-table VoltageSensorUpdate (pgm_base: "BaseUpdate", pgm_template) {
+table SymVoltageSensorUpdate (pgm_base: "BaseUpdate", pgm_template) {
+  // inherited from BaseUpdate
+  /// ID of the object
+  id: int32;
+  // own attributes
   /// sigma of error margin of voltage measurement
-  u_sigma: float64;
+  u_sigma: float64 = null;
   /// measured voltage magnitude and angle
-  u_measured: [float64] (pgm_cpp_type: "RealValue<sym>");
+  u_measured: float64 = null;
   /// measured voltage magnitude and angle
-  u_angle_measured: [float64] (pgm_cpp_type: "RealValue<sym>");
+  u_angle_measured: float64 = null;
 }
 
-table PowerSensorUpdate (pgm_base: "BaseUpdate", pgm_template) {
+table AsymVoltageSensorUpdate (pgm_base: "BaseUpdate", pgm_template) {
+  // inherited from BaseUpdate
+  /// ID of the object
+  id: int32;
+  // own attributes
+  /// sigma of error margin of voltage measurement
+  u_sigma: float64 = null;
+  /// measured voltage magnitude and angle
+  u_measured: ThreePhase;
+  /// measured voltage magnitude and angle
+  u_angle_measured: ThreePhase;
+}
+
+table SymPowerSensorUpdate (pgm_base: "BaseUpdate", pgm_template) {
+  // inherited from BaseUpdate
+  /// ID of the object
+  id: int32;
+  // own attributes
   /// sigma of error margin of power measurement
-  power_sigma: float64;
+  power_sigma: float64 = null;
   /// measured active/reactive power
-  p_measured: [float64] (pgm_cpp_type: "RealValue<sym>");
+  p_measured: float64 = null;
   /// measured active/reactive power
-  q_measured: [float64] (pgm_cpp_type: "RealValue<sym>");
+  q_measured: float64 = null;
   /// sigma of error margin of active/reactive power measurement
-  p_sigma: [float64] (pgm_cpp_type: "RealValue<sym>");
+  p_sigma: float64 = null;
   /// sigma of error margin of active/reactive power measurement
-  q_sigma: [float64] (pgm_cpp_type: "RealValue<sym>");
+  q_sigma: float64 = null;
+}
+
+table AsymPowerSensorUpdate (pgm_base: "BaseUpdate", pgm_template) {
+  // inherited from BaseUpdate
+  /// ID of the object
+  id: int32;
+  // own attributes
+  /// sigma of error margin of power measurement
+  power_sigma: float64 = null;
+  /// measured active/reactive power
+  p_measured: ThreePhase;
+  /// measured active/reactive power
+  q_measured: ThreePhase;
+  /// sigma of error margin of active/reactive power measurement
+  p_sigma: ThreePhase;
+  /// sigma of error margin of active/reactive power measurement
+  q_sigma: ThreePhase;
 }
 
 table FaultUpdate (pgm_base: "BaseUpdate") {
+  // inherited from BaseUpdate
+  /// ID of the object
+  id: int32;
+  // own attributes
   /// whether the fault is connected
-  status: bool;
+  status: bool = null;
   /// type of the fault
-  fault_type: FaultType;
+  fault_type: FaultType = null;
   /// phase(s) of the fault
-  fault_phase: FaultPhase;
+  fault_phase: FaultPhase = null;
   /// ID of the faulted object
-  fault_object: int32;
+  fault_object: int32 = null;
   /// short circuit impedance
-  r_f: float64;
+  r_f: float64 = null;
   /// short circuit impedance
-  x_f: float64;
+  x_f: float64 = null;
 }
 
 table RegulatorUpdate (pgm_base: "BaseUpdate") {
+  // inherited from BaseUpdate
+  /// ID of the object
+  id: int32;
+  // own attributes
   /// regulator enables
-  status: bool;
+  status: bool = null;
 }
 
 table TransformerTapRegulatorUpdate (pgm_base: "RegulatorUpdate") {
+  // inherited from BaseUpdate
+  /// ID of the object
+  id: int32;
+  // inherited from RegulatorUpdate
+  /// regulator enables
+  status: bool = null;
+  // own attributes
   /// voltage setpoint
-  u_set: float64;
+  u_set: float64 = null;
   /// voltage bandwidth
-  u_band: float64;
+  u_band: float64 = null;
   /// line drop compensation resistance
-  line_drop_compensation_r: float64;
+  line_drop_compensation_r: float64 = null;
   /// line drop compensation reactance
-  line_drop_compensation_x: float64;
+  line_drop_compensation_x: float64 = null;
 }
 
 table VoltageRegulatorUpdate (pgm_base: "RegulatorUpdate") {
+  // inherited from BaseUpdate
+  /// ID of the object
+  id: int32;
+  // inherited from RegulatorUpdate
+  /// regulator enables
+  status: bool = null;
+  // own attributes
   /// reference voltage
-  u_ref: float64;
+  u_ref: float64 = null;
   /// reactive power limits
-  q_min: float64;
+  q_min: float64 = null;
   /// reactive power limits
-  q_max: float64;
+  q_max: float64 = null;
 }
 
-table CurrentSensorUpdate (pgm_base: "BaseUpdate", pgm_template) {
+table SymCurrentSensorUpdate (pgm_base: "BaseUpdate", pgm_template) {
+  // inherited from BaseUpdate
+  /// ID of the object
+  id: int32;
+  // own attributes
   /// sigma of error margin of current (angle) measurement
-  i_sigma: float64;
+  i_sigma: float64 = null;
   /// sigma of error margin of current (angle) measurement
-  i_angle_sigma: float64;
+  i_angle_sigma: float64 = null;
   /// measured current and current angle
-  i_measured: [float64] (pgm_cpp_type: "RealValue<sym>");
+  i_measured: float64 = null;
   /// measured current and current angle
-  i_angle_measured: [float64] (pgm_cpp_type: "RealValue<sym>");
+  i_angle_measured: float64 = null;
+}
+
+table AsymCurrentSensorUpdate (pgm_base: "BaseUpdate", pgm_template) {
+  // inherited from BaseUpdate
+  /// ID of the object
+  id: int32;
+  // own attributes
+  /// sigma of error margin of current (angle) measurement
+  i_sigma: float64 = null;
+  /// sigma of error margin of current (angle) measurement
+  i_angle_sigma: float64 = null;
+  /// measured current and current angle
+  i_measured: ThreePhase;
+  /// measured current and current angle
+  i_angle_measured: ThreePhase;
 }
 
 /// The attribute classes of this dataset, in the order in which they are generated.
@@ -162,14 +314,18 @@ union AttributeClass {
   ApplianceUpdate,
   TransformerUpdate,
   ThreeWindingTransformerUpdate,
-  LoadGenUpdate,
+  SymLoadGenUpdate,
+  AsymLoadGenUpdate,
   SourceUpdate,
   ShuntUpdate,
-  VoltageSensorUpdate,
-  PowerSensorUpdate,
+  SymVoltageSensorUpdate,
+  AsymVoltageSensorUpdate,
+  SymPowerSensorUpdate,
+  AsymPowerSensorUpdate,
   FaultUpdate,
   RegulatorUpdate,
   TransformerTapRegulatorUpdate,
   VoltageRegulatorUpdate,
-  CurrentSensorUpdate,
+  SymCurrentSensorUpdate,
+  AsymCurrentSensorUpdate,
 }

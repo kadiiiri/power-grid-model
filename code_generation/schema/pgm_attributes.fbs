@@ -7,15 +7,18 @@
 
 // Attribute classes (tables in power_grid_model.<dataset>)
 
-// The attribute class that this class derives from. The table only lists its own attributes.
+// The attribute class that this class derives from. The table repeats the fields of that class first (FlatBuffers has
+// no inheritance), then lists its own attributes.
 attribute "pgm_base";
-// The class is templated on the symmetry (symmetric_t / asymmetric_t). On a dataset table: the dataset has a sym_ and
-// an asym_ variant.
+// The table is the symmetric (SymX) or asymmetric (AsymX) variant of class X, which is templated on the symmetry
+// (symmetric_t / asymmetric_t). On a dataset table (SymXDataset, AsymXDataset): the sym_ and asym_ variant of the
+// dataset.
 attribute "pgm_template";
 // The C++ type of an attribute, if it is not the default for its FlatBuffers type:
-// float64 -> double, int32 -> ID, int8 -> IntS, bool -> IntS (0 or 1), an enum of enums.fbs -> that enum.
-// Required for [float64] (RealValue<...>), and for an int8 that holds an enum that is split over several FlatBuffers
-// enums (see pgm_extends), i.e. ControlSide.
+// float64 -> double, int32 -> ID, int8 -> IntS, bool -> IntS (0 or 1), an enum of enums.fbs -> that enum,
+// ThreePhase -> RealValue<asymmetric_t>, or RealValue<sym> if the field is float64 in the symmetric variant.
+// Required for an int8 that holds an enum that is split over several FlatBuffers enums (see pgm_extends), i.e.
+// ControlSide.
 attribute "pgm_cpp_type";
 
 // Datasets (tables in dataset_definitions.fbs) and enum values (enums.fbs)

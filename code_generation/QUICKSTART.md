@@ -34,7 +34,7 @@ uv run code_generation/code_gen.py --list
 javac -d /tmp/pgm-java $(find code_generation/build/java -name '*.java')
 
 # flatc's own generators (cpp, csharp, dart, go, java, jsonschema, kotlin, php, python, rust, swift, ts);
-# they write to code_generation/build/native/<language>
+# they write to code_generation/build/native/<language>; for Java see NATIVE_JAVA.md
 uv run code_generation/code_gen.py --native java kotlin rust
 ```
 
@@ -76,13 +76,13 @@ Edit the schema, run `code_gen.py` and commit the regenerated files. flatc repor
 | --- | --- | --- |
 | Source of truth | 5 JSON files in `data/` | 8 `.fbs` files in `schema/` |
 | Needs | `jinja2`, `dataclasses_json` | as `main`, plus the `flatc` binary (26.12.11) and the Python package `flatbuffers` |
-| Base class | `base` field | table attribute `(pgm_base)` |
+| Base class | `base` field | table attribute `(pgm_base)`; the table repeats the fields of its base (checked) |
 | Descriptions | `description` field | `///` doc comments |
-| C++ attribute types | `data_type` string | `float64`, `int32` (= `ID`), `int8` (= `IntS`); `[float64]` with `(pgm_cpp_type)` |
+| C++ attribute types | `data_type` string | `float64`, `int32` (= `ID`), `int8` (= `IntS`); table `ThreePhase` (= `RealValue<asymmetric_t>`) |
 | Enums (`LoadGenType`, ...) | not in the data (hand-written in `enum.hpp` and `enum.py`) | FlatBuffers enums (`int8`); `ControlSide` split in two, as flatc rejects duplicate values |
 | Booleans (`status`, `energized`) | not marked (plain `IntS`) | `bool` |
-| Symmetry templating | `is_template` field | table attribute `(pgm_template)` |
+| Symmetry templating | `is_template` field | tables `SymX` and `AsymX` with `(pgm_template)`; datasets `sym_output`, `asym_output` |
 | Datasets, deprecated components | `dataset_definitions.json`, `deprecated` field | tables with a vector field per component, `(pgm_deprecated)` |
 | Error codes, exception mappings | `error_codes.json` | enum `ErrorCode : uint32` (base type derived from the value), enum `CoreException` |
 | Checked when the schema is read | error code hierarchy (`code_gen.py`) | flatc: types; base classes and error code references are strings, checked by `model.py` |
-| The tool's own generators (`--native`) | none | cpp, csharp, dart, go, java, jsonschema, kotlin, php, python, rust, swift, ts (FlatBuffers readers and builders) |
+| The tool's own generators (`--native`) | none | cpp, csharp, dart, go, java, jsonschema, kotlin, php, python, rust, swift, ts (FlatBuffers readers and builders; Java also plain classes, see [NATIVE_JAVA.md](NATIVE_JAVA.md)) |
