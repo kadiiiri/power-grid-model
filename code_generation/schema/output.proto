@@ -1,0 +1,557 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+// Attribute classes of the output dataset: one message per class, or a Sym and an Asym message per symmetry
+// template. A message repeats the attributes of its base classes before its own ones.
+// See pgm_options.proto for the meaning of the options.
+syntax = "proto3";
+
+package pgm;
+
+import "pgm_options.proto";
+import "three_phase.proto";
+
+option java_multiple_files = true;
+option java_outer_classname = "OutputProto";
+option java_package = "org.lfenergy.pgm.output";
+option (pgm.attribute_dataset) = "output";
+
+message BaseOutput {
+  // ID of the object
+  int32 id = 1;
+
+  // whether the object is energized
+  bool energized = 2;
+}
+
+message SymNodeOutput {
+  option (pgm.base) = "BaseOutput";
+  option (pgm.symmetry_template) = true;
+
+  // inherited from BaseOutput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the object is energized
+  bool energized = 2;
+
+  // own attributes:
+
+  // voltage magnitude and angle
+  double u_pu = 3 [(pgm.cpp_type) = "RealValue<sym>"];
+  double u = 4 [(pgm.cpp_type) = "RealValue<sym>"];
+  double u_angle = 5 [(pgm.cpp_type) = "RealValue<sym>"];
+
+  // node injection
+  double p = 6 [(pgm.cpp_type) = "RealValue<sym>"];
+  double q = 7 [(pgm.cpp_type) = "RealValue<sym>"];
+}
+
+message AsymNodeOutput {
+  option (pgm.base) = "BaseOutput";
+  option (pgm.symmetry_template) = true;
+
+  // inherited from BaseOutput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the object is energized
+  bool energized = 2;
+
+  // own attributes:
+
+  // voltage magnitude and angle
+  ThreePhase u_pu = 3;
+  ThreePhase u = 4;
+  ThreePhase u_angle = 5;
+
+  // node injection
+  ThreePhase p = 6;
+  ThreePhase q = 7;
+}
+
+message SymBranchOutput {
+  option (pgm.base) = "BaseOutput";
+  option (pgm.symmetry_template) = true;
+
+  // inherited from BaseOutput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the object is energized
+  bool energized = 2;
+
+  // own attributes:
+
+  // loading of the branch
+  double loading = 3;
+
+  // power flow at from-side
+  double p_from = 4 [(pgm.cpp_type) = "RealValue<sym>"];
+  double q_from = 5 [(pgm.cpp_type) = "RealValue<sym>"];
+  double i_from = 6 [(pgm.cpp_type) = "RealValue<sym>"];
+  double s_from = 7 [(pgm.cpp_type) = "RealValue<sym>"];
+
+  // power flow at to-side
+  double p_to = 8 [(pgm.cpp_type) = "RealValue<sym>"];
+  double q_to = 9 [(pgm.cpp_type) = "RealValue<sym>"];
+  double i_to = 10 [(pgm.cpp_type) = "RealValue<sym>"];
+  double s_to = 11 [(pgm.cpp_type) = "RealValue<sym>"];
+}
+
+message AsymBranchOutput {
+  option (pgm.base) = "BaseOutput";
+  option (pgm.symmetry_template) = true;
+
+  // inherited from BaseOutput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the object is energized
+  bool energized = 2;
+
+  // own attributes:
+
+  // loading of the branch
+  double loading = 3;
+
+  // power flow at from-side
+  ThreePhase p_from = 4;
+  ThreePhase q_from = 5;
+  ThreePhase i_from = 6;
+  ThreePhase s_from = 7;
+
+  // power flow at to-side
+  ThreePhase p_to = 8;
+  ThreePhase q_to = 9;
+  ThreePhase i_to = 10;
+  ThreePhase s_to = 11;
+}
+
+message SymBranch3Output {
+  option (pgm.base) = "BaseOutput";
+  option (pgm.symmetry_template) = true;
+
+  // inherited from BaseOutput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the object is energized
+  bool energized = 2;
+
+  // own attributes:
+
+  // loading of the branch at side 1
+  double loading_1 = 3;
+
+  // loading of the branch at side 2
+  double loading_2 = 4;
+
+  // loading of the branch at side 3
+  double loading_3 = 5;
+
+  // loading of the branch
+  double loading = 6;
+
+  // power flow at side 1
+  double p_1 = 7 [(pgm.cpp_type) = "RealValue<sym>"];
+  double q_1 = 8 [(pgm.cpp_type) = "RealValue<sym>"];
+  double i_1 = 9 [(pgm.cpp_type) = "RealValue<sym>"];
+  double s_1 = 10 [(pgm.cpp_type) = "RealValue<sym>"];
+
+  // power flow at side 2
+  double p_2 = 11 [(pgm.cpp_type) = "RealValue<sym>"];
+  double q_2 = 12 [(pgm.cpp_type) = "RealValue<sym>"];
+  double i_2 = 13 [(pgm.cpp_type) = "RealValue<sym>"];
+  double s_2 = 14 [(pgm.cpp_type) = "RealValue<sym>"];
+
+  // power flow at side 3
+  double p_3 = 15 [(pgm.cpp_type) = "RealValue<sym>"];
+  double q_3 = 16 [(pgm.cpp_type) = "RealValue<sym>"];
+  double i_3 = 17 [(pgm.cpp_type) = "RealValue<sym>"];
+  double s_3 = 18 [(pgm.cpp_type) = "RealValue<sym>"];
+}
+
+message AsymBranch3Output {
+  option (pgm.base) = "BaseOutput";
+  option (pgm.symmetry_template) = true;
+
+  // inherited from BaseOutput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the object is energized
+  bool energized = 2;
+
+  // own attributes:
+
+  // loading of the branch at side 1
+  double loading_1 = 3;
+
+  // loading of the branch at side 2
+  double loading_2 = 4;
+
+  // loading of the branch at side 3
+  double loading_3 = 5;
+
+  // loading of the branch
+  double loading = 6;
+
+  // power flow at side 1
+  ThreePhase p_1 = 7;
+  ThreePhase q_1 = 8;
+  ThreePhase i_1 = 9;
+  ThreePhase s_1 = 10;
+
+  // power flow at side 2
+  ThreePhase p_2 = 11;
+  ThreePhase q_2 = 12;
+  ThreePhase i_2 = 13;
+  ThreePhase s_2 = 14;
+
+  // power flow at side 3
+  ThreePhase p_3 = 15;
+  ThreePhase q_3 = 16;
+  ThreePhase i_3 = 17;
+  ThreePhase s_3 = 18;
+}
+
+message SymApplianceOutput {
+  option (pgm.base) = "BaseOutput";
+  option (pgm.symmetry_template) = true;
+
+  // inherited from BaseOutput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the object is energized
+  bool energized = 2;
+
+  // own attributes:
+
+  // power flow of the appliance
+  double p = 3 [(pgm.cpp_type) = "RealValue<sym>"];
+  double q = 4 [(pgm.cpp_type) = "RealValue<sym>"];
+  double i = 5 [(pgm.cpp_type) = "RealValue<sym>"];
+  double s = 6 [(pgm.cpp_type) = "RealValue<sym>"];
+  double pf = 7 [(pgm.cpp_type) = "RealValue<sym>"];
+}
+
+message AsymApplianceOutput {
+  option (pgm.base) = "BaseOutput";
+  option (pgm.symmetry_template) = true;
+
+  // inherited from BaseOutput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the object is energized
+  bool energized = 2;
+
+  // own attributes:
+
+  // power flow of the appliance
+  ThreePhase p = 3;
+  ThreePhase q = 4;
+  ThreePhase i = 5;
+  ThreePhase s = 6;
+  ThreePhase pf = 7;
+}
+
+message SymVoltageSensorOutput {
+  option (pgm.base) = "BaseOutput";
+  option (pgm.symmetry_template) = true;
+
+  // inherited from BaseOutput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the object is energized
+  bool energized = 2;
+
+  // own attributes:
+
+  // deviation between the measured value and calculated value
+  double u_residual = 3 [(pgm.cpp_type) = "RealValue<sym>"];
+  double u_angle_residual = 4 [(pgm.cpp_type) = "RealValue<sym>"];
+}
+
+message AsymVoltageSensorOutput {
+  option (pgm.base) = "BaseOutput";
+  option (pgm.symmetry_template) = true;
+
+  // inherited from BaseOutput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the object is energized
+  bool energized = 2;
+
+  // own attributes:
+
+  // deviation between the measured value and calculated value
+  ThreePhase u_residual = 3;
+  ThreePhase u_angle_residual = 4;
+}
+
+message SymPowerSensorOutput {
+  option (pgm.base) = "BaseOutput";
+  option (pgm.symmetry_template) = true;
+
+  // inherited from BaseOutput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the object is energized
+  bool energized = 2;
+
+  // own attributes:
+
+  // deviation between the measured value and calculated value
+  double p_residual = 3 [(pgm.cpp_type) = "RealValue<sym>"];
+  double q_residual = 4 [(pgm.cpp_type) = "RealValue<sym>"];
+}
+
+message AsymPowerSensorOutput {
+  option (pgm.base) = "BaseOutput";
+  option (pgm.symmetry_template) = true;
+
+  // inherited from BaseOutput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the object is energized
+  bool energized = 2;
+
+  // own attributes:
+
+  // deviation between the measured value and calculated value
+  ThreePhase p_residual = 3;
+  ThreePhase q_residual = 4;
+}
+
+message FaultOutput {
+  option (pgm.base) = "BaseOutput";
+
+  // inherited from BaseOutput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the object is energized
+  bool energized = 2;
+}
+
+message FaultShortCircuitOutput {
+  option (pgm.base) = "BaseOutput";
+
+  // inherited from BaseOutput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the object is energized
+  bool energized = 2;
+
+  // own attributes:
+
+  // three phase short circuit current magnitude
+  ThreePhase i_f = 3;
+
+  // three phase short circuit current angle
+  ThreePhase i_f_angle = 4;
+}
+
+message NodeShortCircuitOutput {
+  option (pgm.base) = "BaseOutput";
+
+  // inherited from BaseOutput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the object is energized
+  bool energized = 2;
+
+  // own attributes:
+
+  // initial three phase line-to-ground short circuit voltage magnitude and angle
+  ThreePhase u_pu = 3;
+  ThreePhase u = 4;
+  ThreePhase u_angle = 5;
+}
+
+message BranchShortCircuitOutput {
+  option (pgm.base) = "BaseOutput";
+
+  // inherited from BaseOutput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the object is energized
+  bool energized = 2;
+
+  // own attributes:
+
+  // initial three phase short circuit current flow at from-side
+  ThreePhase i_from = 3;
+  ThreePhase i_from_angle = 4;
+
+  // initial three phase short circuit current flow at to-side
+  ThreePhase i_to = 5;
+  ThreePhase i_to_angle = 6;
+}
+
+message Branch3ShortCircuitOutput {
+  option (pgm.base) = "BaseOutput";
+
+  // inherited from BaseOutput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the object is energized
+  bool energized = 2;
+
+  // own attributes:
+
+  // initial three phase short circuit current flow at side 1
+  ThreePhase i_1 = 3;
+  ThreePhase i_1_angle = 4;
+
+  // initial three phase short circuit current flow at side 2
+  ThreePhase i_2 = 5;
+  ThreePhase i_2_angle = 6;
+
+  // initial three phase short circuit current flow at side 3
+  ThreePhase i_3 = 7;
+  ThreePhase i_3_angle = 8;
+}
+
+message ApplianceShortCircuitOutput {
+  option (pgm.base) = "BaseOutput";
+
+  // inherited from BaseOutput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the object is energized
+  bool energized = 2;
+
+  // own attributes:
+
+  // initial three phase short circuit current flow of the appliance
+  ThreePhase i = 3;
+  ThreePhase i_angle = 4;
+}
+
+message SensorShortCircuitOutput {
+  option (pgm.base) = "BaseOutput";
+
+  // inherited from BaseOutput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the object is energized
+  bool energized = 2;
+}
+
+message TransformerTapRegulatorOutput {
+  option (pgm.base) = "BaseOutput";
+
+  // inherited from BaseOutput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the object is energized
+  bool energized = 2;
+
+  // own attributes:
+
+  // result of regulated tap position
+  int32 tap_pos = 3 [(pgm.cpp_type) = "IntS"];
+}
+
+message VoltageRegulatorOutput {
+  option (pgm.base) = "BaseOutput";
+
+  // inherited from BaseOutput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the object is energized
+  bool energized = 2;
+
+  // own attributes:
+
+  // indicates whether voltage limits are violated
+  int32 limit_violated = 3 [(pgm.cpp_type) = "IntS"];
+}
+
+message RegulatorShortCircuitOutput {
+  option (pgm.base) = "BaseOutput";
+
+  // inherited from BaseOutput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the object is energized
+  bool energized = 2;
+}
+
+message SymCurrentSensorOutput {
+  option (pgm.base) = "BaseOutput";
+  option (pgm.symmetry_template) = true;
+
+  // inherited from BaseOutput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the object is energized
+  bool energized = 2;
+
+  // own attributes:
+
+  // deviation between the measured value and calculated value
+  double i_residual = 3 [(pgm.cpp_type) = "RealValue<sym>"];
+  double i_angle_residual = 4 [(pgm.cpp_type) = "RealValue<sym>"];
+}
+
+message AsymCurrentSensorOutput {
+  option (pgm.base) = "BaseOutput";
+  option (pgm.symmetry_template) = true;
+
+  // inherited from BaseOutput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the object is energized
+  bool energized = 2;
+
+  // own attributes:
+
+  // deviation between the measured value and calculated value
+  ThreePhase i_residual = 3;
+  ThreePhase i_angle_residual = 4;
+}

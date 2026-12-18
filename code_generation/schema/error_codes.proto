@@ -1,0 +1,279 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+// The error codes of the C API, the exception hierarchy of the bindings and the mapping of C++ exceptions.
+syntax = "proto3";
+
+package pgm;
+
+import "google/protobuf/descriptor.proto";
+
+option java_multiple_files = true;
+option java_outer_classname = "ErrorCodesProto";
+option java_package = "org.lfenergy.pgm";
+
+// Every byte of an error code is one level of the hierarchy: the value of an error code is the value of its
+// base type plus its index (1-255) shifted by one byte per ancestor, e.g. conflict_voltage = 0x00010305 is
+// index 1 under component_data_error = 0x00000305, which is index 3 under data_error = 0x00000005.
+// The values are public contract: never change or reuse one. Declare a base type before its derived types.
+enum ErrorCode {
+  // No error occurred.
+  no_error = 0x00000000;
+
+  // Generic power grid error.
+  regular_error = 0x00000001 [(error) = {user_type: "PowerGridError"}];
+
+  // Error occurs in batch calculation.
+  batch_error = 0x00000002 [(error) = {user_type: "PowerGridBatchError"}];
+
+  // Error occurs during (de-)serialization.
+  serialization_error = 0x00000003 [(error) = {user_type: "PowerGridSerializationError"}];
+
+  // Error occurs during dataset handling.
+  dataset_error = 0x00000004 [(error) = {user_type: "PowerGridDatasetError"}];
+
+  // There was a problem with the contents of the provided data.
+  data_error = 0x00000005 [(error) = {user_type: "PowerGridDataError"}];
+
+  // Conflicting IDs found.
+  conflict_id = 0x00000105 [(error) = {base_type: data_error, user_type: "ConflictID"}];
+
+  // A reference to a non-existent ID was provided.
+  id_not_found = 0x00000205 [(error) = {base_type: data_error, user_type: "IDNotFound"}];
+
+  // A component data error was found.
+  component_data_error = 0x00000305 [(error) = {base_type: data_error, user_type: "PowerGridComponentDataError"}];
+
+  // There is a conflicting voltage.
+  conflict_voltage = 0x00010305 [(error) = {base_type: component_data_error, user_type: "ConflictVoltage"}];
+
+  // Invalid transformer clock found.
+  invalid_transformer_clock = 0x00020305 [(error) = {
+    base_type: component_data_error
+    user_type: "InvalidTransformerClock"
+  }];
+
+  // Invalid (combination of) short circuit types and phase(s) provided.
+  invalid_short_circuit_phase_or_type = 0x00030305 [(error) = {
+    base_type: component_data_error
+    user_type: "InvalidShortCircuitPhaseOrType"
+  }];
+
+  // A data error was found that affects multiple components.
+  multi_component_data_error = 0x00000405 [(error) = {
+    base_type: data_error
+    user_type: "PowerGridMultiComponentDataError"
+  }];
+
+  // A referenced ID points to a component that cannot be referenced here.
+  id_wrong_type = 0x00010405 [(error) = {base_type: multi_component_data_error, user_type: "IDWrongType"}];
+
+  // A provided measured object is invalid.
+  invalid_measured_object = 0x00020405 [(error) = {
+    base_type: multi_component_data_error
+    user_type: "InvalidMeasuredObject"
+  }];
+
+  // A provided regulated object is invalid.
+  invalid_regulated_object = 0x00030405 [(error) = {
+    base_type: multi_component_data_error
+    user_type: "InvalidRegulatedObject"
+  }];
+
+  // A regulated object is regulated by multiple sources.
+  duplicatively_regulated_object = 0x00040405 [(error) = {
+    base_type: multi_component_data_error
+    user_type: "DuplicativelyRegulatedObject"
+  }];
+
+  // Conflicting voltage regulator Uref found.
+  conflicting_voltage_regulator_u_ref = 0x00050405 [(error) = {
+    base_type: multi_component_data_error
+    user_type: "ConflictingVoltageRegulatorURef"
+  }];
+
+  // Cannot regulate nodes with both a source and a voltage regulated load/generator.
+  unsupported_voltage_regulator_source_combination = 0x00060405 [(error) = {
+    base_type: multi_component_data_error
+    user_type: "UnsupportedVoltageRegulatorSourceCombinationError"
+  }];
+
+  // Different current angle measurement types on the same node are not supported.
+  conflicting_angle_measurement_type = 0x00070405 [(error) = {
+    base_type: multi_component_data_error
+    user_type: "ConflictingAngleMeasurementType"
+  }];
+
+  // The combination of voltage regulators and transformer tap regulators is not supported in the same model.
+  unsupported_regulator_combination = 0x00080405 [(error) = {
+    base_type: multi_component_data_error
+    user_type: "UnsupportedRegulatorCombinationError"
+  }];
+
+  // Unsupported load_gen type for voltage regulators.
+  unsupported_load_gen_type_for_voltage_regulator = 0x00090405 [(error) = {
+    base_type: multi_component_data_error
+    user_type: "UnsupportedLoadGenTypeForVoltageRegulator"
+  }];
+
+  // An enum data attribute is not valid.
+  bad_data_enum_value = 0x00000505 [(error) = {base_type: data_error, user_type: "BadDataEnumValue"}];
+
+  // Error occurs during the actual calculation.
+  calculation_error = 0x00000006 [(error) = {user_type: "PowerGridCalculationError"}];
+
+  // Attempting to invert a non-invertible matrix.
+  sparse_matrix_error = 0x00000106 [(error) = {base_type: calculation_error, user_type: "SparseMatrixError"}];
+
+  // Unable to iteratively converge to an optimum within the set number of iterations and precision.
+  iteration_diverge = 0x00000206 [(error) = {base_type: calculation_error, user_type: "IterationDiverge"}];
+
+  // Attempting to solve a non-observable system.
+  not_observable = 0x00000306 [(error) = {base_type: calculation_error, user_type: "NotObservableError"}];
+
+  // Maximum number of iterations reached.
+  max_iteration_reached = 0x00000406 [(error) = {base_type: calculation_error, user_type: "MaxIterationReached"}];
+
+  // Automatic tap changer attempts to control the source side for automatic tap changing calculation.
+  automatic_tap_calculation_error = 0x00000506 [(error) = {
+    base_type: calculation_error
+    user_type: "AutomaticTapCalculationError"
+  }];
+
+  // An illegal operation was attempted to the C API, such as accessing a null pointer.
+  illegal_operation = 0x00000007 [(error) = {user_type: "PowerGridIllegalOperationError"}];
+
+  // A bad request was attempted to the C API, such as providing the wrong dataset type.
+  bad_request = 0x00000008 [(error) = {user_type: "PowerGridBadRequest"}];
+
+  // An experimental feature was used but experimental features are not enabled.
+  experimental_feature = 0x00000108 [(error) = {base_type: bad_request, user_type: "ExperimentalFeature"}];
+
+  // A (combination of) input arguments is not valid.
+  invalid_arguments = 0x00000208 [(error) = {base_type: bad_request, user_type: "InvalidArguments"}];
+
+  // An enum argument is not valid.
+  bad_request_enum_value = 0x00010208 [(error) = {base_type: invalid_arguments, user_type: "BadRequestEnumValue"}];
+
+  // Invalid calculation method provided.
+  invalid_calculation_method = 0x00000308 [(error) = {base_type: bad_request, user_type: "InvalidCalculationMethod"}];
+
+  // The functionality is either not supported or not yet implemented.
+  not_implemented = 0x00000009 [(error) = {user_type: "PowerGridNotImplementedError"}];
+
+  // There was an internal error.
+  internal_error = 0x0000000A [(error) = {user_type: "PowerGridInternalError"}];
+
+  // Supposedly unreachable code was hit. This is always a bug in PGM. Please file a bug report.
+  unreachable_hit = 0x0000010A [(error) = {base_type: internal_error, user_type: "PowerGridUnreachableHitError"}];
+
+  // Search method is incompatible with optimization strategy. This is always a bug in PGM. Please file a bug report.
+  tap_search_strategy_incompatible = 0x0001010A [(error) = {
+    base_type: unreachable_hit
+    user_type: "TapSearchStrategyIncompatibleError"
+    internal: true
+  }];
+
+  // Bad internal enum value error encountered. This is always a bug in PGM. Please file a bug report.
+  bad_internal_enum_value = 0x0002010A [(error) = {
+    base_type: unreachable_hit
+    user_type: "BadInternalEnumValue"
+    internal: true
+  }];
+
+  // An unknown error occurred.
+  unknown_error = 0x000000FF [(error) = {user_type: "PowerGridUnknownError"}];
+}
+
+// What the bindings need to know about an error code, besides its name, value and description.
+message ErrorCodeOptions {
+  // The error code is a specialization of this one; leave it out for a top-level error code.
+  optional ErrorCode base_type = 1;
+  // Name of the exception type the bindings raise for this error code, e.g. PowerGridError.
+  string user_type = 2;
+  // Not exposed by the C++ API, which reports the nearest base type that is not internal instead.
+  bool internal = 3;
+}
+
+// A C++ exception of the core and the error code the C API reports for it.
+message ExceptionMapping {
+  string exception = 1;
+  ErrorCode error_code = 2;
+}
+
+extend google.protobuf.EnumValueOptions {
+  ErrorCodeOptions error = 50100;
+}
+
+extend google.protobuf.FileOptions {
+  // Number of bits of one level of the error code hierarchy.
+  uint32 error_code_level_n_bits = 50101;
+  // Number of bits of an error code.
+  uint32 error_code_max_bits = 50102;
+  // C++ exceptions and the error code each of them reports; the generated static asserts follow this order.
+  repeated ExceptionMapping exception_mapping = 50103;
+}
+
+option (error_code_level_n_bits) = 8;
+option (error_code_max_bits) = 32;
+
+option (exception_mapping) = {exception: "BatchCalculationError", error_code: batch_error};
+option (exception_mapping) = {exception: "SerializationError", error_code: serialization_error};
+option (exception_mapping) = {exception: "DatasetError", error_code: dataset_error};
+option (exception_mapping) = {exception: "CalculationError", error_code: calculation_error};
+option (exception_mapping) = {exception: "InvalidArguments", error_code: invalid_arguments};
+option (exception_mapping) = {exception: "BadRequestEnumValueError", error_code: bad_request_enum_value};
+option (exception_mapping) = {exception: "InvalidCalculationMethod", error_code: invalid_calculation_method};
+option (exception_mapping) = {
+  exception: "TapSearchStrategyIncompatibleError"
+  error_code: tap_search_strategy_incompatible
+};
+option (exception_mapping) = {exception: "ConflictID", error_code: conflict_id};
+option (exception_mapping) = {exception: "IDNotFound", error_code: id_not_found};
+option (exception_mapping) = {exception: "Idx2DNotFound", error_code: id_not_found};
+option (exception_mapping) = {exception: "IDWrongType", error_code: id_wrong_type};
+option (exception_mapping) = {exception: "InvalidMeasuredObject", error_code: invalid_measured_object};
+option (exception_mapping) = {exception: "InvalidMeasuredTerminalType", error_code: invalid_measured_object};
+option (exception_mapping) = {exception: "InvalidRegulatedObject", error_code: invalid_regulated_object};
+option (exception_mapping) = {exception: "DuplicativelyRegulatedObject", error_code: duplicatively_regulated_object};
+option (exception_mapping) = {exception: "ConflictVoltage", error_code: conflict_voltage};
+option (exception_mapping) = {exception: "InvalidTransformerClock", error_code: invalid_transformer_clock};
+option (exception_mapping) = {exception: "InvalidShortCircuitType", error_code: invalid_short_circuit_phase_or_type};
+option (exception_mapping) = {exception: "InvalidShortCircuitPhases", error_code: invalid_short_circuit_phase_or_type};
+option (exception_mapping) = {
+  exception: "InvalidShortCircuitPhaseOrType"
+  error_code: invalid_short_circuit_phase_or_type
+};
+option (exception_mapping) = {exception: "AutomaticTapCalculationError", error_code: automatic_tap_calculation_error};
+option (exception_mapping) = {exception: "BadDataEnumValueError", error_code: bad_data_enum_value};
+option (exception_mapping) = {
+  exception: "ConflictingAngleMeasurementType"
+  error_code: conflicting_angle_measurement_type
+};
+option (exception_mapping) = {
+  exception: "ConflictingVoltageRegulatorURef"
+  error_code: conflicting_voltage_regulator_u_ref
+};
+option (exception_mapping) = {
+  exception: "UnsupportedRegulatorCombinationError"
+  error_code: unsupported_regulator_combination
+};
+option (exception_mapping) = {
+  exception: "UnsupportedLoadGenTypeForVoltageRegulator"
+  error_code: unsupported_load_gen_type_for_voltage_regulator
+};
+option (exception_mapping) = {
+  exception: "UnsupportedVoltageRegulatorSourceCombinationError"
+  error_code: unsupported_voltage_regulator_source_combination
+};
+option (exception_mapping) = {exception: "SparseMatrixError", error_code: sparse_matrix_error};
+option (exception_mapping) = {exception: "IterationDiverge", error_code: iteration_diverge};
+option (exception_mapping) = {exception: "NotObservableError", error_code: not_observable};
+option (exception_mapping) = {exception: "MaxIterationReached", error_code: max_iteration_reached};
+option (exception_mapping) = {exception: "NotImplementedError", error_code: not_implemented};
+option (exception_mapping) = {exception: "ExperimentalFeature", error_code: experimental_feature};
+option (exception_mapping) = {exception: "UnreachableHit", error_code: unreachable_hit};
+option (exception_mapping) = {exception: "BadInternalEnumValueError", error_code: bad_internal_enum_value};
+option (exception_mapping) = {exception: "IllegalOperationError", error_code: illegal_operation};
+option (exception_mapping) = {exception: "BadRequest", error_code: bad_request};

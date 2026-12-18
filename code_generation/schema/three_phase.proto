@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+// The value of an asymmetric attribute: one value per phase (RealValue<asymmetric_t> in the core). It is the type of
+// the asymmetric attributes in the Asym variant of a symmetry template and of the attributes that are always
+// asymmetric (e.g. the short circuit output); it is not an attribute class.
+syntax = "proto3";
+
+package pgm;
+
+option java_multiple_files = true;
+option java_outer_classname = "ThreePhaseProto";
+option java_package = "org.lfenergy.pgm";
+
+message ThreePhase {
+  // The value of phase a.
+  double a = 1;
+
+  // The value of phase b.
+  double b = 2;
+
+  // The value of phase c.
+  double c = 3;
+}

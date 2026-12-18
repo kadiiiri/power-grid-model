@@ -1,0 +1,47 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+// Custom options for what the power-grid-model schema needs and protobuf cannot express by itself.
+// The options of the error codes are in error_codes.proto, because they refer to the ErrorCode enum.
+syntax = "proto3";
+
+package pgm;
+
+import "google/protobuf/descriptor.proto";
+
+option java_multiple_files = true;
+option java_outer_classname = "PgmOptionsProto";
+option java_package = "org.lfenergy.pgm";
+
+extend google.protobuf.FileOptions {
+  // The file defines the attribute classes of this dataset, e.g. "input" (which generates input.hpp, ...).
+  string attribute_dataset = 50000;
+}
+
+extend google.protobuf.MessageOptions {
+  // Base class of an attribute class. Protobuf has no inheritance: the message first repeats all attributes of the
+  // base message (same names, types, numbers and comments, which code_gen.py checks), then lists its own attributes.
+  string base = 50010;
+  // The attribute class or dataset exists for both symmetric_t and asymmetric_t (e.g. sym_output and asym_output).
+  // It is declared as two messages, Sym<name> and Asym<name> (e.g. SymLoadGenInput and AsymLoadGenInput are the class
+  // LoadGenInput), that differ only in the RealValue<sym> attributes: double in Sym, ThreePhase in Asym.
+  bool symmetry_template = 50011;
+  // The message is a dataset with this name, e.g. "input"; each field is a component of the dataset.
+  string dataset = 50012;
+}
+
+extend google.protobuf.FieldOptions {
+  // C++ type of an attribute in the PGM core, if the protobuf type does not determine it.
+  // Without this option, double is double, int32 is ID, bool is IntS holding 0 or 1 (e.g. a status), an enum of
+  // enums.proto is that enum (stored as IntS) and ThreePhase is RealValue<asymmetric_t>, or RealValue<sym> in an Asym
+  // message. Otherwise:
+  //   int32  "IntS" (int8);
+  //   double "RealValue<sym>", only in a Sym message (where the Asym message has a ThreePhase).
+  string cpp_type = 50020;
+}
+
+extend google.protobuf.EnumValueOptions {
+  // Deprecation message of an enum value that is marked [deprecated = true].
+  string deprecation_message = 50030;
+}

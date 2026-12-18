@@ -1,0 +1,402 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+// Attribute classes of the update dataset: one message per class, or a Sym and an Asym message per symmetry
+// template. A message repeats the attributes of its base classes before its own ones.
+// Every attribute other than id is optional: its presence means that it is specified.
+// See pgm_options.proto for the meaning of the options.
+syntax = "proto3";
+
+package pgm;
+
+import "enums.proto";
+import "pgm_options.proto";
+import "three_phase.proto";
+
+option java_multiple_files = true;
+option java_outer_classname = "UpdateProto";
+option java_package = "org.lfenergy.pgm.update";
+option (pgm.attribute_dataset) = "update";
+
+message BaseUpdate {
+  // ID of the object
+  int32 id = 1;
+}
+
+message BranchUpdate {
+  option (pgm.base) = "BaseUpdate";
+
+  // inherited from BaseUpdate:
+
+  // ID of the object
+  int32 id = 1;
+
+  // own attributes:
+
+  // whether the branch is connected at each side
+  optional bool from_status = 2;
+  optional bool to_status = 3;
+}
+
+message Branch3Update {
+  option (pgm.base) = "BaseUpdate";
+
+  // inherited from BaseUpdate:
+
+  // ID of the object
+  int32 id = 1;
+
+  // own attributes:
+
+  // whether the branch is connected at each side
+  optional bool status_1 = 2;
+  optional bool status_2 = 3;
+  optional bool status_3 = 4;
+}
+
+message ApplianceUpdate {
+  option (pgm.base) = "BaseUpdate";
+
+  // inherited from BaseUpdate:
+
+  // ID of the object
+  int32 id = 1;
+
+  // own attributes:
+
+  // whether the appliance is connected
+  optional bool status = 2;
+}
+
+message TransformerUpdate {
+  option (pgm.base) = "BranchUpdate";
+
+  // inherited from BranchUpdate:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the branch is connected at each side
+  optional bool from_status = 2;
+  optional bool to_status = 3;
+
+  // own attributes:
+
+  // tap changer parameters
+  optional int32 tap_pos = 4 [(pgm.cpp_type) = "IntS"];
+}
+
+message ThreeWindingTransformerUpdate {
+  option (pgm.base) = "Branch3Update";
+
+  // inherited from Branch3Update:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the branch is connected at each side
+  optional bool status_1 = 2;
+  optional bool status_2 = 3;
+  optional bool status_3 = 4;
+
+  // own attributes:
+
+  // tap changer parameters
+  optional int32 tap_pos = 5 [(pgm.cpp_type) = "IntS"];
+}
+
+message SymLoadGenUpdate {
+  option (pgm.base) = "ApplianceUpdate";
+  option (pgm.symmetry_template) = true;
+
+  // inherited from ApplianceUpdate:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the appliance is connected
+  optional bool status = 2;
+
+  // own attributes:
+
+  // specified active/reactive power
+  optional double p_specified = 3 [(pgm.cpp_type) = "RealValue<sym>"];
+  optional double q_specified = 4 [(pgm.cpp_type) = "RealValue<sym>"];
+}
+
+message AsymLoadGenUpdate {
+  option (pgm.base) = "ApplianceUpdate";
+  option (pgm.symmetry_template) = true;
+
+  // inherited from ApplianceUpdate:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the appliance is connected
+  optional bool status = 2;
+
+  // own attributes:
+
+  // specified active/reactive power
+  ThreePhase p_specified = 3;
+  ThreePhase q_specified = 4;
+}
+
+message SourceUpdate {
+  option (pgm.base) = "ApplianceUpdate";
+
+  // inherited from ApplianceUpdate:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the appliance is connected
+  optional bool status = 2;
+
+  // own attributes:
+
+  // reference voltage
+  optional double u_ref = 3;
+  optional double u_ref_angle = 4;
+
+  // short circuit capacity
+  optional double sk = 5;
+  optional double rx_ratio = 6;
+  optional double z01_ratio = 7;
+}
+
+message ShuntUpdate {
+  option (pgm.base) = "ApplianceUpdate";
+
+  // inherited from ApplianceUpdate:
+
+  // ID of the object
+  int32 id = 1;
+
+  // whether the appliance is connected
+  optional bool status = 2;
+
+  // own attributes:
+
+  // positive sequence admittance
+  optional double g1 = 3;
+  optional double b1 = 4;
+
+  // zero sequence admittance
+  optional double g0 = 5;
+  optional double b0 = 6;
+}
+
+message SymVoltageSensorUpdate {
+  option (pgm.base) = "BaseUpdate";
+  option (pgm.symmetry_template) = true;
+
+  // inherited from BaseUpdate:
+
+  // ID of the object
+  int32 id = 1;
+
+  // own attributes:
+
+  // sigma of error margin of voltage measurement
+  optional double u_sigma = 2;
+
+  // measured voltage magnitude and angle
+  optional double u_measured = 3 [(pgm.cpp_type) = "RealValue<sym>"];
+  optional double u_angle_measured = 4 [(pgm.cpp_type) = "RealValue<sym>"];
+}
+
+message AsymVoltageSensorUpdate {
+  option (pgm.base) = "BaseUpdate";
+  option (pgm.symmetry_template) = true;
+
+  // inherited from BaseUpdate:
+
+  // ID of the object
+  int32 id = 1;
+
+  // own attributes:
+
+  // sigma of error margin of voltage measurement
+  optional double u_sigma = 2;
+
+  // measured voltage magnitude and angle
+  ThreePhase u_measured = 3;
+  ThreePhase u_angle_measured = 4;
+}
+
+message SymPowerSensorUpdate {
+  option (pgm.base) = "BaseUpdate";
+  option (pgm.symmetry_template) = true;
+
+  // inherited from BaseUpdate:
+
+  // ID of the object
+  int32 id = 1;
+
+  // own attributes:
+
+  // sigma of error margin of power measurement
+  optional double power_sigma = 2;
+
+  // measured active/reactive power
+  optional double p_measured = 3 [(pgm.cpp_type) = "RealValue<sym>"];
+  optional double q_measured = 4 [(pgm.cpp_type) = "RealValue<sym>"];
+
+  // sigma of error margin of active/reactive power measurement
+  optional double p_sigma = 5 [(pgm.cpp_type) = "RealValue<sym>"];
+  optional double q_sigma = 6 [(pgm.cpp_type) = "RealValue<sym>"];
+}
+
+message AsymPowerSensorUpdate {
+  option (pgm.base) = "BaseUpdate";
+  option (pgm.symmetry_template) = true;
+
+  // inherited from BaseUpdate:
+
+  // ID of the object
+  int32 id = 1;
+
+  // own attributes:
+
+  // sigma of error margin of power measurement
+  optional double power_sigma = 2;
+
+  // measured active/reactive power
+  ThreePhase p_measured = 3;
+  ThreePhase q_measured = 4;
+
+  // sigma of error margin of active/reactive power measurement
+  ThreePhase p_sigma = 5;
+  ThreePhase q_sigma = 6;
+}
+
+message FaultUpdate {
+  option (pgm.base) = "BaseUpdate";
+
+  // inherited from BaseUpdate:
+
+  // ID of the object
+  int32 id = 1;
+
+  // own attributes:
+
+  // whether the fault is connected
+  optional bool status = 2;
+
+  // type of the fault
+  optional FaultType fault_type = 3;
+
+  // phase(s) of the fault
+  optional FaultPhase fault_phase = 4;
+
+  // ID of the faulted object
+  optional int32 fault_object = 5;
+
+  // short circuit impedance
+  optional double r_f = 6;
+  optional double x_f = 7;
+}
+
+message RegulatorUpdate {
+  option (pgm.base) = "BaseUpdate";
+
+  // inherited from BaseUpdate:
+
+  // ID of the object
+  int32 id = 1;
+
+  // own attributes:
+
+  // regulator enables
+  optional bool status = 2;
+}
+
+message TransformerTapRegulatorUpdate {
+  option (pgm.base) = "RegulatorUpdate";
+
+  // inherited from RegulatorUpdate:
+
+  // ID of the object
+  int32 id = 1;
+
+  // regulator enables
+  optional bool status = 2;
+
+  // own attributes:
+
+  // voltage setpoint
+  optional double u_set = 3;
+
+  // voltage bandwidth
+  optional double u_band = 4;
+
+  // line drop compensation resistance
+  optional double line_drop_compensation_r = 5;
+
+  // line drop compensation reactance
+  optional double line_drop_compensation_x = 6;
+}
+
+message VoltageRegulatorUpdate {
+  option (pgm.base) = "RegulatorUpdate";
+
+  // inherited from RegulatorUpdate:
+
+  // ID of the object
+  int32 id = 1;
+
+  // regulator enables
+  optional bool status = 2;
+
+  // own attributes:
+
+  // reference voltage
+  optional double u_ref = 3;
+
+  // reactive power limits
+  optional double q_min = 4;
+  optional double q_max = 5;
+}
+
+message SymCurrentSensorUpdate {
+  option (pgm.base) = "BaseUpdate";
+  option (pgm.symmetry_template) = true;
+
+  // inherited from BaseUpdate:
+
+  // ID of the object
+  int32 id = 1;
+
+  // own attributes:
+
+  // sigma of error margin of current (angle) measurement
+  optional double i_sigma = 2;
+  optional double i_angle_sigma = 3;
+
+  // measured current and current angle
+  optional double i_measured = 4 [(pgm.cpp_type) = "RealValue<sym>"];
+  optional double i_angle_measured = 5 [(pgm.cpp_type) = "RealValue<sym>"];
+}
+
+message AsymCurrentSensorUpdate {
+  option (pgm.base) = "BaseUpdate";
+  option (pgm.symmetry_template) = true;
+
+  // inherited from BaseUpdate:
+
+  // ID of the object
+  int32 id = 1;
+
+  // own attributes:
+
+  // sigma of error margin of current (angle) measurement
+  optional double i_sigma = 2;
+  optional double i_angle_sigma = 3;
+
+  // measured current and current angle
+  ThreePhase i_measured = 4;
+  ThreePhase i_angle_measured = 5;
+}

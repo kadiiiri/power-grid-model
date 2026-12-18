@@ -1,0 +1,185 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+// The enums of the PGM core that attributes use as data type, e.g. LoadGenType (stored as IntS).
+// Protobuf scopes the names of enum values to the package, not to the enum, and the same name occurs in several
+// enums (e.g. nan), so every value is prefixed with the name of its enum in UPPER_SNAKE_CASE (the protobuf style,
+// which protoc's own generators keep as constant names): the value name in the generated code (and in the public
+// Python API) is the part after the prefix in lower case, e.g. LOAD_GEN_TYPE_CONST_POWER is LoadGenType.const_power.
+// The number of a value is its value in the core (an IntS); -128 is "not available".
+// The order of the enums and of their values is the order of the generated code.
+syntax = "proto3";
+
+package pgm;
+
+import "pgm_options.proto";
+
+option java_multiple_files = true;
+option java_outer_classname = "EnumsProto";
+option java_package = "org.lfenergy.pgm";
+
+// Load and generator types.
+enum LoadGenType {
+  // Constant power.
+  LOAD_GEN_TYPE_CONST_POWER = 0;
+
+  // Constant impedance.
+  LOAD_GEN_TYPE_CONST_IMPEDANCE = 1;
+
+  // Constant current.
+  LOAD_GEN_TYPE_CONST_CURRENT = 2;
+}
+
+// Transformer winding types.
+enum WindingType {
+  // Star connection without an explicit neutral reference. This winding does not provide a connection to
+  // neutral/ground.
+  WINDING_TYPE_WYE = 0;
+
+  // Star connection with an explicit neutral reference. This winding provides a connection to neutral/ground.
+  WINDING_TYPE_WYE_N = 1;
+
+  // Delta connection. This winding does not provide a connection to neutral/ground.
+  WINDING_TYPE_DELTA = 2;
+
+  // Zigzag/interconnected connection. This winding does not provide a connection to neutral/ground.
+  WINDING_TYPE_ZIGZAG = 3;
+
+  // Zigzag/interconnected connection with neutral. This winding provides a reference to neutral/ground.
+  WINDING_TYPE_ZIGZAG_N = 4;
+}
+
+// Branch sides.
+enum BranchSide {
+  // The from side.
+  BRANCH_SIDE_FROM_SIDE = 0;
+
+  // The to side.
+  BRANCH_SIDE_TO_SIDE = 1;
+}
+
+// Three-winding branch sides.
+enum Branch3Side {
+  // Side 1.
+  BRANCH3_SIDE_SIDE_1 = 0;
+
+  // Side 2.
+  BRANCH3_SIDE_SIDE_2 = 1;
+
+  // Side 3.
+  BRANCH3_SIDE_SIDE_3 = 2;
+}
+
+// The side of a (three-winding) transformer that a regulator controls.
+enum ControlSide {
+  option allow_alias = true;
+
+  // The from side of a transformer.
+  CONTROL_SIDE_FROM_SIDE = 0;
+
+  // The to side of a transformer.
+  CONTROL_SIDE_TO_SIDE = 1;
+
+  // Side 1 of a three-winding transformer.
+  CONTROL_SIDE_SIDE_1 = 0;
+
+  // Side 2 of a three-winding transformer.
+  CONTROL_SIDE_SIDE_2 = 1;
+
+  // Side 3 of a three-winding transformer.
+  CONTROL_SIDE_SIDE_3 = 2;
+}
+
+// The type of asset measured by a (power) sensor.
+enum MeasuredTerminalType {
+  // Measuring the from-terminal between a branch (except link) and a node.
+  MEASURED_TERMINAL_TYPE_BRANCH_FROM = 0;
+
+  // Measuring the to-terminal between a branch (except link) and a node.
+  MEASURED_TERMINAL_TYPE_BRANCH_TO = 1;
+
+  // Measuring the terminal between a source and a node.
+  MEASURED_TERMINAL_TYPE_SOURCE = 2;
+
+  // Measuring the terminal between a shunt and a node.
+  MEASURED_TERMINAL_TYPE_SHUNT = 3;
+
+  // Measuring the terminal between a load and a node.
+  MEASURED_TERMINAL_TYPE_LOAD = 4;
+
+  // Measuring the terminal between a generator and a node.
+  MEASURED_TERMINAL_TYPE_GENERATOR = 5;
+
+  // Measuring the terminal-1 between a branch3 and a node.
+  MEASURED_TERMINAL_TYPE_BRANCH3_1 = 6;
+
+  // Measuring the terminal-2 between a branch3 and a node.
+  MEASURED_TERMINAL_TYPE_BRANCH3_2 = 7;
+
+  // Measuring the terminal-3 between a branch3 and a node.
+  MEASURED_TERMINAL_TYPE_BRANCH3_3 = 8;
+
+  // Measuring the total power injection into a node.
+  MEASURED_TERMINAL_TYPE_NODE = 9 [
+    deprecated = true,
+    (pgm.deprecation_message) = "MeasuredTerminalType.node is deprecated and will be removed in a future release."
+  ];
+}
+
+// The type of fault represented by a fault component.
+enum FaultType {
+  // Three-phase fault.
+  FAULT_TYPE_THREE_PHASE = 0;
+
+  // Single-phase-to-ground fault.
+  FAULT_TYPE_SINGLE_PHASE_TO_GROUND = 1;
+
+  // Two-phase fault.
+  FAULT_TYPE_TWO_PHASE = 2;
+
+  // Two-phase-to-ground fault.
+  FAULT_TYPE_TWO_PHASE_TO_GROUND = 3;
+
+  // Unspecified fault type. Needs to be overloaded at the latest in the update data.
+  FAULT_TYPE_NAN = -128;
+}
+
+// The faulty phase(s) affected by the provided fault type.
+enum FaultPhase {
+  // All phases are faulty in a three-phase fault.
+  FAULT_PHASE_ABC = 0;
+
+  // The first phase is faulty in a single-phase-to-ground fault.
+  FAULT_PHASE_A = 1;
+
+  // The second phase is faulty in a single-phase-to-ground fault.
+  FAULT_PHASE_B = 2;
+
+  // The third phase is faulty in a single-phase-to-ground fault.
+  FAULT_PHASE_C = 3;
+
+  // The first and second phase are faulty in a two-phase or two-phase-to-ground fault.
+  FAULT_PHASE_AB = 4;
+
+  // The first and third phase are faulty in a two-phase or two-phase-to-ground fault.
+  FAULT_PHASE_AC = 5;
+
+  // The second and third phase are faulty in a two-phase or two-phase-to-ground fault.
+  FAULT_PHASE_BC = 6;
+
+  // Use the default fault phase. Depends on the fault type.
+  FAULT_PHASE_DEFAULT_VALUE = -1;
+
+  // Unspecified fault phase. Needs to be overloaded at the latest in the update data.
+  FAULT_PHASE_NAN = -128;
+}
+
+// The type of the angle measurement for current sensors.
+enum AngleMeasurementType {
+  // The angle is relative to the local voltage angle.
+  ANGLE_MEASUREMENT_TYPE_LOCAL_ANGLE = 0;
+
+  // The angle is relative to the global voltage angle.
+  ANGLE_MEASUREMENT_TYPE_GLOBAL_ANGLE = 1;
+}
