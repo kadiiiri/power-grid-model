@@ -2,68 +2,56 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-/// Base module of the attribute-class modules (`Input.pkl`, `Output.pkl`, `Update.pkl`).
+/// Base module of the attribute-class modules (`Input.pkl`, `Output.pkl`, `Update.pkl`): the attribute types.
 ///
 /// An attribute-class module `extends` this module and declares one Pkl class per C++ attribute class:
 /// - the class name is the C++ name, `extends` names the base class (it must be declared earlier in the module);
 /// - every property is an attribute, in the order of the generated struct, with its description as doc comment;
 /// - the property type is `Float` (C++ `double`), `Boolean` (C++ `IntS` holding 0 or 1, e.g. a status) or one of the
 ///   type aliases below: a `@CppType` alias carries its C++ spelling, a `@CppEnum` alias is an enum of the C++ core;
-/// - `@SymmetryTemplated` marks a class that is templated on the symmetry (`symmetric_t` / `asymmetric_t`).
+///   in the input and update data every attribute but `id` is nullable (`Float?`): null means "not specified";
+/// - a C++ class that is templated on the symmetry (`symmetric_t` / `asymmetric_t`) is declared twice, as a
+///   `@Symmetric` and an `@Asymmetric` variant (see `Annotations.pkl`).
+///
+/// The annotations are in `Annotations.pkl`. This module and the attribute-class modules are also the input of Pkl's
+/// own Java generator (`code_gen.py --native java`), which is why the types are shaped as they are.
 open module AttributeClasses
 
-/// The C++ spelling of a type alias, e.g. `RealValue<sym>`.
-class CppType extends Annotation {
-  name: String
-}
-
-/// The type alias is an enum of the C++ core, stored as an `IntS` (int8); the alias name is the C++ type name.
-///
-/// The alias is the union of the value names (as in the public Python API), in the order of the generated code;
-/// the annotation gives the value of each name in the C++ core, with the same names in the same order
-/// (`export.pkl` checks that). The doc comment of the alias is the description of the enum.
-class CppEnum extends Annotation {
-  values: Mapping<String(matches(Regex(#"[a-z][a-z0-9_]*"#))), CppEnumValue>(!isEmpty)
-}
-
-class CppEnumValue {
-  /// The value in the C++ core; several names may share a value (e.g. `ControlSide`).
-  value: Int8
-
-  description: String(!isBlank)
-
-  /// The deprecation message, if the value is deprecated.
-  deprecated: String(!isBlank)?
-}
-
-/// The "not available" value of an `IntS` (C++ `na_IntS`), e.g. an enum value that must be set in the update data.
-const naIntS: Int8 = -128
-
-/// The attribute class is templated on the symmetry: C++ `Class<symmetric_t>` and `Class<asymmetric_t>`.
-class SymmetryTemplated extends Annotation
+import "Annotations.pkl"
 
 /// ID of a component.
-@CppType { name = "ID" }
+@Annotations.CppType { name = "ID" }
 typealias ID = Int32
 
 /// Small integer, e.g. a tap position. A status (0 or 1) is a `Boolean`.
-@CppType { name = "IntS" }
+@Annotations.CppType { name = "IntS" }
 typealias IntS = Int8
 
-/// One double for symmetric calculations, three (one per phase) for asymmetric ones.
-/// Only allowed in `@SymmetryTemplated` classes.
-/// (`Float | List<Float>(length == 3)` would be more precise, but Pkl's code generators do not support union types.)
-@CppType { name = "RealValue<sym>" }
-typealias RealValue = List<Float>(length == 1 || length == 3)
+/// One double per phase.
+class ThreePhase {
+  /// Phase a.
+  a: Float
 
-/// Three doubles, one per phase, regardless of the symmetry.
-@CppType { name = "RealValue<asymmetric_t>" }
-typealias AsymRealValue = List<Float>(length == 3)
+  /// Phase b.
+  b: Float
+
+  /// Phase c.
+  c: Float
+}
+
+/// One double in symmetric calculations. Only allowed in `@Symmetric` classes, where the `@Asymmetric` variant has
+/// an `AsymRealValue` instead.
+@Annotations.CppType { name = "RealValue<sym>" }
+typealias RealValue = Float
+
+/// Three doubles, one per phase.
+@Annotations.CppType { name = "RealValue<asymmetric_t>" }
+typealias AsymRealValue = ThreePhase
 
 // Enumerations of the C++ core, in the order of the generated code.
 
 /// Load and generator types.
-@CppEnum {
+@Annotations.CppEnum {
   values {
     ["const_power"] {
       value = 0
@@ -82,7 +70,7 @@ typealias AsymRealValue = List<Float>(length == 3)
 typealias LoadGenType = "const_power" | "const_impedance" | "const_current"
 
 /// Transformer winding types.
-@CppEnum {
+@Annotations.CppEnum {
   values {
     ["wye"] {
       value = 0
@@ -114,7 +102,7 @@ typealias LoadGenType = "const_power" | "const_impedance" | "const_current"
 typealias WindingType = "wye" | "wye_n" | "delta" | "zigzag" | "zigzag_n"
 
 /// Branch sides.
-@CppEnum {
+@Annotations.CppEnum {
   values {
     ["from_side"] {
       value = 0
@@ -129,7 +117,7 @@ typealias WindingType = "wye" | "wye_n" | "delta" | "zigzag" | "zigzag_n"
 typealias BranchSide = "from_side" | "to_side"
 
 /// Three-winding branch sides.
-@CppEnum {
+@Annotations.CppEnum {
   values {
     ["side_1"] {
       value = 0
@@ -148,7 +136,7 @@ typealias BranchSide = "from_side" | "to_side"
 typealias Branch3Side = "side_1" | "side_2" | "side_3"
 
 /// The side of a (three-winding) transformer that a regulator controls.
-@CppEnum {
+@Annotations.CppEnum {
   values {
     ["from_side"] {
       value = 0
@@ -175,7 +163,7 @@ typealias Branch3Side = "side_1" | "side_2" | "side_3"
 typealias ControlSide = "from_side" | "to_side" | "side_1" | "side_2" | "side_3"
 
 /// The type of asset measured by a (power) sensor.
-@CppEnum {
+@Annotations.CppEnum {
   values {
     ["branch_from"] {
       value = 0
@@ -234,7 +222,7 @@ typealias MeasuredTerminalType =
     | "node"
 
 /// The type of fault represented by a fault component.
-@CppEnum {
+@Annotations.CppEnum {
   values {
     ["three_phase"] {
       value = 0
@@ -253,7 +241,7 @@ typealias MeasuredTerminalType =
       description = "Two-phase-to-ground fault."
     }
     ["nan"] {
-      value = naIntS
+      value = Annotations.naIntS
       description =
         "Unspecified fault type. Needs to be overloaded at the latest in the update data."
     }
@@ -263,7 +251,7 @@ typealias FaultType =
   "three_phase" | "single_phase_to_ground" | "two_phase" | "two_phase_to_ground" | "nan"
 
 /// The faulty phase(s) affected by the provided fault type.
-@CppEnum {
+@Annotations.CppEnum {
   values {
     ["abc"] {
       value = 0
@@ -301,7 +289,7 @@ typealias FaultType =
       description = "Use the default fault phase. Depends on the fault type."
     }
     ["nan"] {
-      value = naIntS
+      value = Annotations.naIntS
       description =
         "Unspecified fault phase. Needs to be overloaded at the latest in the update data."
     }
@@ -310,7 +298,7 @@ typealias FaultType =
 typealias FaultPhase = "abc" | "a" | "b" | "c" | "ab" | "ac" | "bc" | "default_value" | "nan"
 
 /// The type of the angle measurement for current sensors.
-@CppEnum {
+@Annotations.CppEnum {
   values {
     ["local_angle"] {
       value = 0

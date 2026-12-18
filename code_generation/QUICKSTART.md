@@ -45,9 +45,11 @@ Edit the schema, run `code_gen.py` and commit the regenerated files. Format the 
 
 | File in `code_generation/schema/` | Contents |
 | --- | --- |
-| `AttributeClasses.pkl` | base module: C++ types, annotations, the enums (`@CppEnum`) |
+| `AttributeClasses.pkl` | base module: attribute types, the enums (`@CppEnum`), `ThreePhase` |
+| `Annotations.pkl` | the annotations (`@CppType`, `@CppEnum`, `@Symmetric`, `@Asymmetric`) |
 | `Input.pkl`, `Update.pkl`, `Output.pkl` | attribute classes as Pkl classes (`extends`, `///` docs) |
 | `DatasetDefinitions.pkl`, `dataset_definitions.pkl` | dataset types and the datasets |
+| `Datasets.pkl` | the datasets as classes with a list per component, for `--native` (checked against `dataset_definitions.pkl`) |
 | `ErrorCodes.pkl`, `error_codes.pkl` | error code types (with constraints) and the error codes |
 | `export.pkl` | renders the schema as JSON in the shape of the IR |
 
@@ -81,8 +83,8 @@ Edit the schema, run `code_gen.py` and commit the regenerated files. Format the 
 | C++ attribute types | `data_type` string | Pkl types and typealiases with `@CppType` |
 | Enums (`LoadGenType`, ...) | not in the data (hand-written in `enum.hpp` and `enum.py`) | typealias of string literals with a `@CppEnum` annotation (value, description, deprecation) |
 | Booleans (`status`, `energized`) | not marked (plain `IntS`) | Pkl's `Boolean` |
-| Symmetry templating | `is_template` field | annotation `@SymmetryTemplated` |
+| Symmetry templating | `is_template` field | a `@Symmetric` and an `@Asymmetric` variant of the class (`RealValue` / `AsymRealValue`) |
 | Datasets, deprecated components | `dataset_definitions.json`, `deprecated` field | typed data referring to the classes themselves |
 | Error codes, exception mappings | `error_codes.json` | typed objects, `base` as an object reference; `exceptions` mapping |
 | Checked when the schema is read | error code hierarchy (`code_gen.py`) | Pkl type constraints: error code value against its base, duplicate components, int8 enum values, class references; then `model.py` |
-| The tool's own generators (`--native`) | none | java, kotlin (classes that need Pkl's runtime libraries) |
+| The tool's own generators (`--native`) | none | java, kotlin (see [NATIVE_JAVA.md](NATIVE_JAVA.md)) |

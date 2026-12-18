@@ -19,7 +19,8 @@ class Component {
   /// The names of the components that share the attribute class, e.g. `sym_load` and `asym_load`.
   names: Listing<String>(!isEmpty)
 
-  /// The attribute class of the components, a class of `Input.pkl`, `Output.pkl` or `Update.pkl`.
+  /// The attribute class of the components, a class of `Input.pkl`, `Output.pkl` or `Update.pkl`; the `@Symmetric`
+  /// variant of a class templated on the symmetry.
   attributeClass: Class
 
   /// Deprecated components are still generated, but marked as such.

@@ -5,6 +5,8 @@
 /// Attribute classes of the input dataset: the static data of the components.
 extends "AttributeClasses.pkl"
 
+import "Annotations.pkl"
+
 open class BaseInput {
   /// ID of the object
   id: ID
@@ -12,567 +14,617 @@ open class BaseInput {
 
 class NodeInput extends BaseInput {
   /// rated line-line voltage
-  u_rated: Float
+  u_rated: Float?
 }
 
 open class BranchInput extends BaseInput {
   /// node IDs to which this branch is connected at both sides
-  from_node: ID
+  from_node: ID?
 
   /// node IDs to which this branch is connected at both sides
-  to_node: ID
+  to_node: ID?
 
   /// whether the branch is connected at each side
-  from_status: Boolean
+  from_status: Boolean?
 
   /// whether the branch is connected at each side
-  to_status: Boolean
+  to_status: Boolean?
 }
 
 open class Branch3Input extends BaseInput {
   /// node IDs to which this branch3 is connected at three sides
-  node_1: ID
+  node_1: ID?
 
   /// node IDs to which this branch3 is connected at three sides
-  node_2: ID
+  node_2: ID?
 
   /// node IDs to which this branch3 is connected at three sides
-  node_3: ID
+  node_3: ID?
 
   /// whether the branch is connected at each side
-  status_1: Boolean
+  status_1: Boolean?
 
   /// whether the branch is connected at each side
-  status_2: Boolean
+  status_2: Boolean?
 
   /// whether the branch is connected at each side
-  status_3: Boolean
+  status_3: Boolean?
 }
 
 open class SensorInput extends BaseInput {
   /// ID of the measured object
-  measured_object: ID
+  measured_object: ID?
 }
 
 open class ApplianceInput extends BaseInput {
   /// node ID to which this appliance is connected
-  node: ID
+  node: ID?
 
   /// whether the appliance is connected
-  status: Boolean
+  status: Boolean?
 }
 
 class LineInput extends BranchInput {
   /// positive sequence parameters
-  r1: Float
+  r1: Float?
 
   /// positive sequence parameters
-  x1: Float
+  x1: Float?
 
   /// positive sequence parameters
-  c1: Float
+  c1: Float?
 
   /// positive sequence parameters
-  tan1: Float
+  tan1: Float?
 
   /// zero sequence parameters
-  r0: Float
+  r0: Float?
 
   /// zero sequence parameters
-  x0: Float
+  x0: Float?
 
   /// zero sequence parameters
-  c0: Float
+  c0: Float?
 
   /// zero sequence parameters
-  tan0: Float
+  tan0: Float?
 
   /// rated current
-  i_n: Float
+  i_n: Float?
 }
 
 class AsymLineInput extends BranchInput {
   /// Lower triangle matrix values for R, X and C matrices
-  r_aa: Float
+  r_aa: Float?
 
   /// Lower triangle matrix values for R, X and C matrices
-  r_ba: Float
+  r_ba: Float?
 
   /// Lower triangle matrix values for R, X and C matrices
-  r_bb: Float
+  r_bb: Float?
 
   /// Lower triangle matrix values for R, X and C matrices
-  r_ca: Float
+  r_ca: Float?
 
   /// Lower triangle matrix values for R, X and C matrices
-  r_cb: Float
+  r_cb: Float?
 
   /// Lower triangle matrix values for R, X and C matrices
-  r_cc: Float
+  r_cc: Float?
 
   /// Lower triangle matrix values for R, X and C matrices
-  r_na: Float
+  r_na: Float?
 
   /// Lower triangle matrix values for R, X and C matrices
-  r_nb: Float
+  r_nb: Float?
 
   /// Lower triangle matrix values for R, X and C matrices
-  r_nc: Float
+  r_nc: Float?
 
   /// Lower triangle matrix values for R, X and C matrices
-  r_nn: Float
+  r_nn: Float?
 
   /// Lower triangle matrix values for R, X and C matrices
-  x_aa: Float
+  x_aa: Float?
 
   /// Lower triangle matrix values for R, X and C matrices
-  x_ba: Float
+  x_ba: Float?
 
   /// Lower triangle matrix values for R, X and C matrices
-  x_bb: Float
+  x_bb: Float?
 
   /// Lower triangle matrix values for R, X and C matrices
-  x_ca: Float
+  x_ca: Float?
 
   /// Lower triangle matrix values for R, X and C matrices
-  x_cb: Float
+  x_cb: Float?
 
   /// Lower triangle matrix values for R, X and C matrices
-  x_cc: Float
+  x_cc: Float?
 
   /// Lower triangle matrix values for R, X and C matrices
-  x_na: Float
+  x_na: Float?
 
   /// Lower triangle matrix values for R, X and C matrices
-  x_nb: Float
+  x_nb: Float?
 
   /// Lower triangle matrix values for R, X and C matrices
-  x_nc: Float
+  x_nc: Float?
 
   /// Lower triangle matrix values for R, X and C matrices
-  x_nn: Float
+  x_nn: Float?
 
   /// Lower triangle matrix values for R, X and C matrices
-  c_aa: Float
+  c_aa: Float?
 
   /// Lower triangle matrix values for R, X and C matrices
-  c_ba: Float
+  c_ba: Float?
 
   /// Lower triangle matrix values for R, X and C matrices
-  c_bb: Float
+  c_bb: Float?
 
   /// Lower triangle matrix values for R, X and C matrices
-  c_ca: Float
+  c_ca: Float?
 
   /// Lower triangle matrix values for R, X and C matrices
-  c_cb: Float
+  c_cb: Float?
 
   /// Lower triangle matrix values for R, X and C matrices
-  c_cc: Float
+  c_cc: Float?
 
   /// Lower triangle matrix values for R, X and C matrices
-  c0: Float
+  c0: Float?
 
   /// Lower triangle matrix values for R, X and C matrices
-  c1: Float
+  c1: Float?
 
   /// rated current
-  i_n: Float
+  i_n: Float?
 }
 
 class GenericBranchInput extends BranchInput {
   /// positive sequence parameters
-  r1: Float
+  r1: Float?
 
   /// positive sequence parameters
-  x1: Float
+  x1: Float?
 
   /// positive sequence parameters
-  g1: Float
+  g1: Float?
 
   /// positive sequence parameters
-  b1: Float
+  b1: Float?
 
   /// off-nominal ratio, default = 1.0
-  k: Float
+  k: Float?
 
   /// angle shift in radian
-  theta: Float
+  theta: Float?
 
   /// rated power for calculation of loading (optional)
-  sn: Float
+  sn: Float?
 }
 
 class LinkInput extends BranchInput
 
 class TransformerInput extends BranchInput {
   /// rated voltage at both side
-  u1: Float
+  u1: Float?
 
   /// rated voltage at both side
-  u2: Float
+  u2: Float?
 
   /// rated power
-  sn: Float
+  sn: Float?
 
   /// short circuit and open testing parameters
-  uk: Float
+  uk: Float?
 
   /// short circuit and open testing parameters
-  pk: Float
+  pk: Float?
 
   /// short circuit and open testing parameters
-  i0: Float
+  i0: Float?
 
   /// short circuit and open testing parameters
-  p0: Float
+  p0: Float?
 
   /// short circuit and open testing parameters
-  i0_zero_sequence: Float
+  i0_zero_sequence: Float?
 
   /// short circuit and open testing parameters
-  p0_zero_sequence: Float
+  p0_zero_sequence: Float?
 
   /// winding type at each side
-  winding_from: WindingType
+  winding_from: WindingType?
 
   /// winding type at each side
-  winding_to: WindingType
+  winding_to: WindingType?
 
   /// clock number
-  clock: IntS
+  clock: IntS?
 
   /// side of tap changer
-  tap_side: BranchSide
+  tap_side: BranchSide?
 
   /// tap changer parameters
-  tap_pos: IntS
+  tap_pos: IntS?
 
   /// tap changer parameters
-  tap_min: IntS
+  tap_min: IntS?
 
   /// tap changer parameters
-  tap_max: IntS
+  tap_max: IntS?
 
   /// tap changer parameters
-  tap_nom: IntS
+  tap_nom: IntS?
 
   /// size of each tap
-  tap_size: Float
+  tap_size: Float?
 
   /// tap dependent short circuit parameters
-  uk_min: Float
+  uk_min: Float?
 
   /// tap dependent short circuit parameters
-  uk_max: Float
+  uk_max: Float?
 
   /// tap dependent short circuit parameters
-  pk_min: Float
+  pk_min: Float?
 
   /// tap dependent short circuit parameters
-  pk_max: Float
+  pk_max: Float?
 
   /// grounding information
-  r_grounding_from: Float
+  r_grounding_from: Float?
 
   /// grounding information
-  x_grounding_from: Float
+  x_grounding_from: Float?
 
   /// grounding information
-  r_grounding_to: Float
+  r_grounding_to: Float?
 
   /// grounding information
-  x_grounding_to: Float
+  x_grounding_to: Float?
 }
 
 class ThreeWindingTransformerInput extends Branch3Input {
   /// rated voltage at three sides
-  u1: Float
+  u1: Float?
 
   /// rated voltage at three sides
-  u2: Float
+  u2: Float?
 
   /// rated voltage at three sides
-  u3: Float
+  u3: Float?
 
   /// rated power at each side
-  sn_1: Float
+  sn_1: Float?
 
   /// rated power at each side
-  sn_2: Float
+  sn_2: Float?
 
   /// rated power at each side
-  sn_3: Float
+  sn_3: Float?
 
   /// short circuit and open testing parameters
-  uk_12: Float
+  uk_12: Float?
 
   /// short circuit and open testing parameters
-  uk_13: Float
+  uk_13: Float?
 
   /// short circuit and open testing parameters
-  uk_23: Float
+  uk_23: Float?
 
   /// short circuit and open testing parameters
-  pk_12: Float
+  pk_12: Float?
 
   /// short circuit and open testing parameters
-  pk_13: Float
+  pk_13: Float?
 
   /// short circuit and open testing parameters
-  pk_23: Float
+  pk_23: Float?
 
   /// short circuit and open testing parameters
-  i0: Float
+  i0: Float?
 
   /// short circuit and open testing parameters
-  p0: Float
+  p0: Float?
 
   /// winding type at each side
-  winding_1: WindingType
+  winding_1: WindingType?
 
   /// winding type at each side
-  winding_2: WindingType
+  winding_2: WindingType?
 
   /// winding type at each side
-  winding_3: WindingType
+  winding_3: WindingType?
 
   /// clock numbers
-  clock_12: IntS
+  clock_12: IntS?
 
   /// clock numbers
-  clock_13: IntS
+  clock_13: IntS?
 
   /// side of tap changer
-  tap_side: Branch3Side
+  tap_side: Branch3Side?
 
   /// tap changer parameters
-  tap_pos: IntS
+  tap_pos: IntS?
 
   /// tap changer parameters
-  tap_min: IntS
+  tap_min: IntS?
 
   /// tap changer parameters
-  tap_max: IntS
+  tap_max: IntS?
 
   /// tap changer parameters
-  tap_nom: IntS
+  tap_nom: IntS?
 
   /// size of each tap
-  tap_size: Float
+  tap_size: Float?
 
   /// tap dependent short circuit parameters
-  uk_12_min: Float
+  uk_12_min: Float?
 
   /// tap dependent short circuit parameters
-  uk_12_max: Float
+  uk_12_max: Float?
 
   /// tap dependent short circuit parameters
-  uk_13_min: Float
+  uk_13_min: Float?
 
   /// tap dependent short circuit parameters
-  uk_13_max: Float
+  uk_13_max: Float?
 
   /// tap dependent short circuit parameters
-  uk_23_min: Float
+  uk_23_min: Float?
 
   /// tap dependent short circuit parameters
-  uk_23_max: Float
+  uk_23_max: Float?
 
   /// tap dependent short circuit parameters
-  pk_12_min: Float
+  pk_12_min: Float?
 
   /// tap dependent short circuit parameters
-  pk_12_max: Float
+  pk_12_max: Float?
 
   /// tap dependent short circuit parameters
-  pk_13_min: Float
+  pk_13_min: Float?
 
   /// tap dependent short circuit parameters
-  pk_13_max: Float
+  pk_13_max: Float?
 
   /// tap dependent short circuit parameters
-  pk_23_min: Float
+  pk_23_min: Float?
 
   /// tap dependent short circuit parameters
-  pk_23_max: Float
+  pk_23_max: Float?
 
   /// grounding information
-  r_grounding_1: Float
+  r_grounding_1: Float?
 
   /// grounding information
-  x_grounding_1: Float
+  x_grounding_1: Float?
 
   /// grounding information
-  r_grounding_2: Float
+  r_grounding_2: Float?
 
   /// grounding information
-  x_grounding_2: Float
+  x_grounding_2: Float?
 
   /// grounding information
-  r_grounding_3: Float
+  r_grounding_3: Float?
 
   /// grounding information
-  x_grounding_3: Float
+  x_grounding_3: Float?
 }
 
 open class GenericLoadGenInput extends ApplianceInput {
   /// type of the load_gen
-  type: LoadGenType
+  type: LoadGenType?
 }
 
-@SymmetryTemplated
-class LoadGenInput extends GenericLoadGenInput {
+/// The symmetric variant of `LoadGenInput`.
+@Annotations.Symmetric { template = "LoadGenInput" }
+class SymLoadGenInput extends GenericLoadGenInput {
   /// specified active/reactive power
-  p_specified: RealValue
+  p_specified: RealValue?
 
   /// specified active/reactive power
-  q_specified: RealValue
+  q_specified: RealValue?
+}
+
+/// The asymmetric variant of `LoadGenInput`.
+@Annotations.Asymmetric { template = "LoadGenInput" }
+class AsymLoadGenInput extends GenericLoadGenInput {
+  /// specified active/reactive power
+  p_specified: AsymRealValue?
+
+  /// specified active/reactive power
+  q_specified: AsymRealValue?
 }
 
 class ShuntInput extends ApplianceInput {
   /// positive sequence admittance
-  g1: Float
+  g1: Float?
 
   /// positive sequence admittance
-  b1: Float
+  b1: Float?
 
   /// zero sequence admittance
-  g0: Float
+  g0: Float?
 
   /// zero sequence admittance
-  b0: Float
+  b0: Float?
 }
 
 class SourceInput extends ApplianceInput {
   /// reference voltage
-  u_ref: Float
+  u_ref: Float?
 
   /// reference voltage
-  u_ref_angle: Float
+  u_ref_angle: Float?
 
   /// short circuit capacity
-  sk: Float
+  sk: Float?
 
   /// short circuit capacity
-  rx_ratio: Float
+  rx_ratio: Float?
 
   /// short circuit capacity
-  z01_ratio: Float
+  z01_ratio: Float?
 }
 
 open class GenericVoltageSensorInput extends SensorInput {
   /// sigma of error margin of voltage measurement
-  u_sigma: Float
+  u_sigma: Float?
 }
 
-@SymmetryTemplated
-class VoltageSensorInput extends GenericVoltageSensorInput {
+/// The symmetric variant of `VoltageSensorInput`.
+@Annotations.Symmetric { template = "VoltageSensorInput" }
+class SymVoltageSensorInput extends GenericVoltageSensorInput {
   /// measured voltage magnitude and angle
-  u_measured: RealValue
+  u_measured: RealValue?
 
   /// measured voltage magnitude and angle
-  u_angle_measured: RealValue
+  u_angle_measured: RealValue?
+}
+
+/// The asymmetric variant of `VoltageSensorInput`.
+@Annotations.Asymmetric { template = "VoltageSensorInput" }
+class AsymVoltageSensorInput extends GenericVoltageSensorInput {
+  /// measured voltage magnitude and angle
+  u_measured: AsymRealValue?
+
+  /// measured voltage magnitude and angle
+  u_angle_measured: AsymRealValue?
 }
 
 open class GenericPowerSensorInput extends SensorInput {
   /// type of measured terminal
-  measured_terminal_type: MeasuredTerminalType
+  measured_terminal_type: MeasuredTerminalType?
 
   /// sigma of error margin of apparent power measurement
-  power_sigma: Float
+  power_sigma: Float?
 }
 
-@SymmetryTemplated
-class PowerSensorInput extends GenericPowerSensorInput {
+/// The symmetric variant of `PowerSensorInput`.
+@Annotations.Symmetric { template = "PowerSensorInput" }
+class SymPowerSensorInput extends GenericPowerSensorInput {
   /// measured active/reactive power
-  p_measured: RealValue
+  p_measured: RealValue?
 
   /// measured active/reactive power
-  q_measured: RealValue
+  q_measured: RealValue?
 
   /// sigma of error margin of active/reactive power measurement
-  p_sigma: RealValue
+  p_sigma: RealValue?
 
   /// sigma of error margin of active/reactive power measurement
-  q_sigma: RealValue
+  q_sigma: RealValue?
+}
+
+/// The asymmetric variant of `PowerSensorInput`.
+@Annotations.Asymmetric { template = "PowerSensorInput" }
+class AsymPowerSensorInput extends GenericPowerSensorInput {
+  /// measured active/reactive power
+  p_measured: AsymRealValue?
+
+  /// measured active/reactive power
+  q_measured: AsymRealValue?
+
+  /// sigma of error margin of active/reactive power measurement
+  p_sigma: AsymRealValue?
+
+  /// sigma of error margin of active/reactive power measurement
+  q_sigma: AsymRealValue?
 }
 
 class FaultInput extends BaseInput {
   /// whether the appliance is connected
-  status: Boolean
+  status: Boolean?
 
   /// type of the fault
-  fault_type: FaultType
+  fault_type: FaultType?
 
   /// phase(s) of the fault
-  fault_phase: FaultPhase
+  fault_phase: FaultPhase?
 
   /// ID of the faulty object
-  fault_object: ID
+  fault_object: ID?
 
   /// short circuit impedance
-  r_f: Float
+  r_f: Float?
 
   /// short circuit impedance
-  x_f: Float
+  x_f: Float?
 }
 
 open class RegulatorInput extends BaseInput {
   /// ID of the regulated object
-  regulated_object: ID
+  regulated_object: ID?
 
   /// regulator enabled
-  status: Boolean
+  status: Boolean?
 }
 
 class TransformerTapRegulatorInput extends RegulatorInput {
   /// control side of the (three winding) transformer
-  control_side: ControlSide
+  control_side: ControlSide?
 
   /// voltage setpoint
-  u_set: Float
+  u_set: Float?
 
   /// voltage bandwidth
-  u_band: Float
+  u_band: Float?
 
   /// line drop compensation resistance
-  line_drop_compensation_r: Float
+  line_drop_compensation_r: Float?
 
   /// line drop compensation reactance
-  line_drop_compensation_x: Float
+  line_drop_compensation_x: Float?
 }
 
 class VoltageRegulatorInput extends RegulatorInput {
   /// reference voltage
-  u_ref: Float
+  u_ref: Float?
 
   /// reactive power limits
-  q_min: Float
+  q_min: Float?
 
   /// reactive power limits
-  q_max: Float
+  q_max: Float?
 }
 
 open class GenericCurrentSensorInput extends SensorInput {
   /// type of measured terminal
-  measured_terminal_type: MeasuredTerminalType
+  measured_terminal_type: MeasuredTerminalType?
 
   /// type of angle measurement
-  angle_measurement_type: AngleMeasurementType
+  angle_measurement_type: AngleMeasurementType?
 
   /// sigma of error margin of current (angle) measurement
-  i_sigma: Float
+  i_sigma: Float?
 
   /// sigma of error margin of current (angle) measurement
-  i_angle_sigma: Float
+  i_angle_sigma: Float?
 }
 
-@SymmetryTemplated
-class CurrentSensorInput extends GenericCurrentSensorInput {
+/// The symmetric variant of `CurrentSensorInput`.
+@Annotations.Symmetric { template = "CurrentSensorInput" }
+class SymCurrentSensorInput extends GenericCurrentSensorInput {
   /// measured current and current angle
-  i_measured: RealValue
+  i_measured: RealValue?
 
   /// measured current and current angle
-  i_angle_measured: RealValue
+  i_angle_measured: RealValue?
+}
+
+/// The asymmetric variant of `CurrentSensorInput`.
+@Annotations.Asymmetric { template = "CurrentSensorInput" }
+class AsymCurrentSensorInput extends GenericCurrentSensorInput {
+  /// measured current and current angle
+  i_measured: AsymRealValue?
+
+  /// measured current and current angle
+  i_angle_measured: AsymRealValue?
 }

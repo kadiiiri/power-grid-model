@@ -20,15 +20,24 @@ from meta_data import AllDatasetMapData, DatasetMetaData, EnumData, ErrorCodeMet
 
 SCHEMA_DIR = Path(__file__).parents[1] / "schema"
 EXPORT_MODULE = SCHEMA_DIR / "export.pkl"
-# the modules that declare types, for the native generators (the data modules only fill them in)
+# the modules of the data model, for the native generators: the attribute types (enums, ThreePhase), the attribute
+# classes and the dataset classes. Not Annotations.pkl (annotations only exist inside Pkl), nor the modules that only
+# describe the schema data (DatasetDefinitions.pkl, ErrorCodes.pkl).
 NATIVE_MODULES = (
     "AttributeClasses.pkl",
     "Input.pkl",
     "Output.pkl",
     "Update.pkl",
-    "DatasetDefinitions.pkl",
-    "ErrorCodes.pkl",
+    "Datasets.pkl",
 )
+NATIVE_PACKAGE = "org.lfenergy.pgm.model"
+# options of the native generators: Javadoc from the doc comments, the classes in a package (the modules have no
+# package of their own: rename the empty prefix), constructor parameters without pkl-config-java's @Named, so that
+# the generated code needs only the jspecify annotations
+NATIVE_OPTIONS = {
+    "java": ("--generate-javadoc", f"--rename=={NATIVE_PACKAGE}.", "--params-annotation=none"),
+    "kotlin": ("--generate-kdoc", f"--rename=={NATIVE_PACKAGE}."),
+}
 PKL_RELEASES = "https://github.com/apple/pkl/releases"
 # language: (environment variable, executable)
 NATIVE_GENERATORS = {
@@ -85,6 +94,7 @@ def generate_native(languages: list[str], out_dir: Path) -> None:
                 *_jar_command(_find_executable(env_var, name)),
                 "--output-dir",
                 str(output_dir),
+                *NATIVE_OPTIONS[language],
                 *(str(SCHEMA_DIR / module) for module in NATIVE_MODULES),
             ]
         )

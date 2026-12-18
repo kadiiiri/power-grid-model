@@ -1,0 +1,364 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+/// The datasets as classes: a typed list per component, for Pkl's own Java generator (`code_gen.py --native java`).
+///
+/// A dataset of `dataset_definitions.pkl` is a class here, `<Name>Dataset`, or a `Sym<Name>Dataset` and an
+/// `Asym<Name>Dataset` if it is templated on the symmetry. Each class has a property per component, in the same order,
+/// whose elements are the attribute class of the component (the `@Asymmetric` variant in an asymmetric dataset and for
+/// an `asym_` component); a deprecated component is `@Deprecated`. `export.pkl` checks that both modules agree.
+module Datasets
+
+import "Input.pkl"
+import "Output.pkl"
+import "Update.pkl"
+
+/// The `input` dataset: the components by type.
+class InputDataset {
+  /// The `node` components.
+  node: Listing<Input.NodeInput>
+
+  /// The `line` components.
+  line: Listing<Input.LineInput>
+
+  /// The `asym_line` components.
+  asym_line: Listing<Input.AsymLineInput>
+
+  /// The `link` components.
+  link: Listing<Input.LinkInput>
+
+  /// The `generic_branch` components.
+  generic_branch: Listing<Input.GenericBranchInput>
+
+  /// The `transformer` components.
+  transformer: Listing<Input.TransformerInput>
+
+  /// The `transformer_tap_regulator` components.
+  transformer_tap_regulator: Listing<Input.TransformerTapRegulatorInput>
+
+  /// The `three_winding_transformer` components.
+  three_winding_transformer: Listing<Input.ThreeWindingTransformerInput>
+
+  /// The `sym_load` components.
+  sym_load: Listing<Input.SymLoadGenInput>
+
+  /// The `sym_gen` components.
+  sym_gen: Listing<Input.SymLoadGenInput>
+
+  /// The `asym_load` components.
+  asym_load: Listing<Input.AsymLoadGenInput>
+
+  /// The `asym_gen` components.
+  asym_gen: Listing<Input.AsymLoadGenInput>
+
+  /// The `voltage_regulator` components.
+  voltage_regulator: Listing<Input.VoltageRegulatorInput>
+
+  /// The `shunt` components.
+  shunt: Listing<Input.ShuntInput>
+
+  /// The `source` components.
+  source: Listing<Input.SourceInput>
+
+  /// The `sym_voltage_sensor` components.
+  sym_voltage_sensor: Listing<Input.SymVoltageSensorInput>
+
+  /// The `asym_voltage_sensor` components.
+  asym_voltage_sensor: Listing<Input.AsymVoltageSensorInput>
+
+  /// The `sym_power_sensor` components.
+  sym_power_sensor: Listing<Input.SymPowerSensorInput>
+
+  /// The `asym_power_sensor` components.
+  asym_power_sensor: Listing<Input.AsymPowerSensorInput>
+
+  /// The `sym_current_sensor` components.
+  sym_current_sensor: Listing<Input.SymCurrentSensorInput>
+
+  /// The `asym_current_sensor` components.
+  asym_current_sensor: Listing<Input.AsymCurrentSensorInput>
+
+  /// The `fault` components.
+  fault: Listing<Input.FaultInput>
+}
+
+/// The `sym_output` dataset: the components by type.
+class SymOutputDataset {
+  /// The `node` components.
+  node: Listing<Output.SymNodeOutput>
+
+  /// The `line` components.
+  line: Listing<Output.SymBranchOutput>
+
+  /// The `link` components.
+  link: Listing<Output.SymBranchOutput>
+
+  /// The `transformer` components.
+  transformer: Listing<Output.SymBranchOutput>
+
+  /// The `generic_branch` components.
+  generic_branch: Listing<Output.SymBranchOutput>
+
+  /// The `asym_line` components.
+  asym_line: Listing<Output.SymBranchOutput>
+
+  /// The `transformer_tap_regulator` components.
+  transformer_tap_regulator: Listing<Output.TransformerTapRegulatorOutput>
+
+  /// The `three_winding_transformer` components.
+  three_winding_transformer: Listing<Output.SymBranch3Output>
+
+  /// The `sym_load` components.
+  sym_load: Listing<Output.SymApplianceOutput>
+
+  /// The `sym_gen` components.
+  sym_gen: Listing<Output.SymApplianceOutput>
+
+  /// The `asym_load` components.
+  asym_load: Listing<Output.SymApplianceOutput>
+
+  /// The `asym_gen` components.
+  asym_gen: Listing<Output.SymApplianceOutput>
+
+  /// The `shunt` components.
+  shunt: Listing<Output.SymApplianceOutput>
+
+  /// The `source` components.
+  source: Listing<Output.SymApplianceOutput>
+
+  /// The `voltage_regulator` components.
+  voltage_regulator: Listing<Output.VoltageRegulatorOutput>
+
+  /// The `sym_voltage_sensor` components.
+  sym_voltage_sensor: Listing<Output.SymVoltageSensorOutput>
+
+  /// The `asym_voltage_sensor` components.
+  asym_voltage_sensor: Listing<Output.SymVoltageSensorOutput>
+
+  /// The `sym_power_sensor` components.
+  sym_power_sensor: Listing<Output.SymPowerSensorOutput>
+
+  /// The `asym_power_sensor` components.
+  asym_power_sensor: Listing<Output.SymPowerSensorOutput>
+
+  /// The `sym_current_sensor` components.
+  sym_current_sensor: Listing<Output.SymCurrentSensorOutput>
+
+  /// The `asym_current_sensor` components.
+  asym_current_sensor: Listing<Output.SymCurrentSensorOutput>
+
+  /// The `fault` components.
+  @Deprecated
+  fault: Listing<Output.FaultOutput>
+}
+
+/// The `asym_output` dataset: the components by type.
+class AsymOutputDataset {
+  /// The `node` components.
+  node: Listing<Output.AsymNodeOutput>
+
+  /// The `line` components.
+  line: Listing<Output.AsymBranchOutput>
+
+  /// The `link` components.
+  link: Listing<Output.AsymBranchOutput>
+
+  /// The `transformer` components.
+  transformer: Listing<Output.AsymBranchOutput>
+
+  /// The `generic_branch` components.
+  generic_branch: Listing<Output.AsymBranchOutput>
+
+  /// The `asym_line` components.
+  asym_line: Listing<Output.AsymBranchOutput>
+
+  /// The `transformer_tap_regulator` components.
+  transformer_tap_regulator: Listing<Output.TransformerTapRegulatorOutput>
+
+  /// The `three_winding_transformer` components.
+  three_winding_transformer: Listing<Output.AsymBranch3Output>
+
+  /// The `sym_load` components.
+  sym_load: Listing<Output.AsymApplianceOutput>
+
+  /// The `sym_gen` components.
+  sym_gen: Listing<Output.AsymApplianceOutput>
+
+  /// The `asym_load` components.
+  asym_load: Listing<Output.AsymApplianceOutput>
+
+  /// The `asym_gen` components.
+  asym_gen: Listing<Output.AsymApplianceOutput>
+
+  /// The `shunt` components.
+  shunt: Listing<Output.AsymApplianceOutput>
+
+  /// The `source` components.
+  source: Listing<Output.AsymApplianceOutput>
+
+  /// The `voltage_regulator` components.
+  voltage_regulator: Listing<Output.VoltageRegulatorOutput>
+
+  /// The `sym_voltage_sensor` components.
+  sym_voltage_sensor: Listing<Output.AsymVoltageSensorOutput>
+
+  /// The `asym_voltage_sensor` components.
+  asym_voltage_sensor: Listing<Output.AsymVoltageSensorOutput>
+
+  /// The `sym_power_sensor` components.
+  sym_power_sensor: Listing<Output.AsymPowerSensorOutput>
+
+  /// The `asym_power_sensor` components.
+  asym_power_sensor: Listing<Output.AsymPowerSensorOutput>
+
+  /// The `sym_current_sensor` components.
+  sym_current_sensor: Listing<Output.AsymCurrentSensorOutput>
+
+  /// The `asym_current_sensor` components.
+  asym_current_sensor: Listing<Output.AsymCurrentSensorOutput>
+
+  /// The `fault` components.
+  @Deprecated
+  fault: Listing<Output.FaultOutput>
+}
+
+/// The `update` dataset: the components by type.
+class UpdateDataset {
+  /// The `node` components.
+  node: Listing<Update.BaseUpdate>
+
+  /// The `line` components.
+  line: Listing<Update.BranchUpdate>
+
+  /// The `asym_line` components.
+  asym_line: Listing<Update.BranchUpdate>
+
+  /// The `link` components.
+  link: Listing<Update.BranchUpdate>
+
+  /// The `transformer` components.
+  transformer: Listing<Update.TransformerUpdate>
+
+  /// The `transformer_tap_regulator` components.
+  transformer_tap_regulator: Listing<Update.TransformerTapRegulatorUpdate>
+
+  /// The `three_winding_transformer` components.
+  three_winding_transformer: Listing<Update.ThreeWindingTransformerUpdate>
+
+  /// The `sym_load` components.
+  sym_load: Listing<Update.SymLoadGenUpdate>
+
+  /// The `sym_gen` components.
+  sym_gen: Listing<Update.SymLoadGenUpdate>
+
+  /// The `asym_load` components.
+  asym_load: Listing<Update.AsymLoadGenUpdate>
+
+  /// The `asym_gen` components.
+  asym_gen: Listing<Update.AsymLoadGenUpdate>
+
+  /// The `voltage_regulator` components.
+  voltage_regulator: Listing<Update.VoltageRegulatorUpdate>
+
+  /// The `shunt` components.
+  shunt: Listing<Update.ApplianceUpdate>
+
+  /// The `source` components.
+  source: Listing<Update.SourceUpdate>
+
+  /// The `sym_voltage_sensor` components.
+  sym_voltage_sensor: Listing<Update.SymVoltageSensorUpdate>
+
+  /// The `asym_voltage_sensor` components.
+  asym_voltage_sensor: Listing<Update.AsymVoltageSensorUpdate>
+
+  /// The `sym_power_sensor` components.
+  sym_power_sensor: Listing<Update.SymPowerSensorUpdate>
+
+  /// The `asym_power_sensor` components.
+  asym_power_sensor: Listing<Update.AsymPowerSensorUpdate>
+
+  /// The `sym_current_sensor` components.
+  sym_current_sensor: Listing<Update.SymCurrentSensorUpdate>
+
+  /// The `asym_current_sensor` components.
+  asym_current_sensor: Listing<Update.AsymCurrentSensorUpdate>
+
+  /// The `fault` components.
+  fault: Listing<Update.FaultUpdate>
+}
+
+/// The `sc_output` dataset: the components by type.
+class ScOutputDataset {
+  /// The `node` components.
+  node: Listing<Output.NodeShortCircuitOutput>
+
+  /// The `line` components.
+  line: Listing<Output.BranchShortCircuitOutput>
+
+  /// The `link` components.
+  link: Listing<Output.BranchShortCircuitOutput>
+
+  /// The `transformer` components.
+  transformer: Listing<Output.BranchShortCircuitOutput>
+
+  /// The `asym_line` components.
+  asym_line: Listing<Output.BranchShortCircuitOutput>
+
+  /// The `three_winding_transformer` components.
+  three_winding_transformer: Listing<Output.Branch3ShortCircuitOutput>
+
+  /// The `sym_load` components.
+  sym_load: Listing<Output.ApplianceShortCircuitOutput>
+
+  /// The `sym_gen` components.
+  sym_gen: Listing<Output.ApplianceShortCircuitOutput>
+
+  /// The `asym_load` components.
+  asym_load: Listing<Output.ApplianceShortCircuitOutput>
+
+  /// The `asym_gen` components.
+  asym_gen: Listing<Output.ApplianceShortCircuitOutput>
+
+  /// The `shunt` components.
+  shunt: Listing<Output.ApplianceShortCircuitOutput>
+
+  /// The `source` components.
+  source: Listing<Output.ApplianceShortCircuitOutput>
+
+  /// The `transformer_tap_regulator` components.
+  @Deprecated
+  transformer_tap_regulator: Listing<Output.RegulatorShortCircuitOutput>
+
+  /// The `voltage_regulator` components.
+  @Deprecated
+  voltage_regulator: Listing<Output.RegulatorShortCircuitOutput>
+
+  /// The `sym_voltage_sensor` components.
+  @Deprecated
+  sym_voltage_sensor: Listing<Output.SensorShortCircuitOutput>
+
+  /// The `asym_voltage_sensor` components.
+  @Deprecated
+  asym_voltage_sensor: Listing<Output.SensorShortCircuitOutput>
+
+  /// The `sym_power_sensor` components.
+  @Deprecated
+  sym_power_sensor: Listing<Output.SensorShortCircuitOutput>
+
+  /// The `asym_power_sensor` components.
+  @Deprecated
+  asym_power_sensor: Listing<Output.SensorShortCircuitOutput>
+
+  /// The `sym_current_sensor` components.
+  @Deprecated
+  sym_current_sensor: Listing<Output.SensorShortCircuitOutput>
+
+  /// The `asym_current_sensor` components.
+  @Deprecated
+  asym_current_sensor: Listing<Output.SensorShortCircuitOutput>
+
+  /// The `fault` components.
+  fault: Listing<Output.FaultShortCircuitOutput>
+}

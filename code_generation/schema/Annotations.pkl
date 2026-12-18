@@ -1,0 +1,55 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+/// The annotations of the schema, and the constants they use.
+///
+/// They are in a module of their own, apart from the types in `AttributeClasses.pkl`: Pkl's Java generator turns
+/// annotation classes into subclasses of `pkl.Base.Annotation`, which only exists inside Pkl, so this module is not
+/// passed to it.
+module Annotations
+
+/// The C++ spelling of a type alias, e.g. `RealValue<sym>`.
+class CppType extends Annotation {
+  name: String
+}
+
+/// The type alias is an enum of the C++ core, stored as an `IntS` (int8); the alias name is the C++ type name.
+///
+/// The alias is the union of the value names (as in the public Python API), in the order of the generated code;
+/// the annotation gives the value of each name in the C++ core, with the same names in the same order
+/// (`export.pkl` checks that). The doc comment of the alias is the description of the enum.
+class CppEnum extends Annotation {
+  values: Mapping<String(matches(Regex(#"[a-z][a-z0-9_]*"#))), CppEnumValue>(!isEmpty)
+}
+
+class CppEnumValue {
+  /// The value in the C++ core; several names may share a value (e.g. `ControlSide`).
+  value: Int8
+
+  description: String(!isBlank)
+
+  /// The deprecation message, if the value is deprecated.
+  deprecated: String(!isBlank)?
+}
+
+/// The "not available" value of an `IntS` (C++ `na_IntS`), e.g. an enum value that must be set in the update data.
+const naIntS: Int8 = -128
+
+/// The class is the symmetric variant of a C++ attribute class that is templated on the symmetry
+/// (`template<symmetric_t>`).
+///
+/// Its asymmetric variant follows it, with the `@Asymmetric` annotation and the same `template`: the same base class
+/// and the same attributes with the same doc comments, but `AsymRealValue` where the symmetric variant has
+/// `RealValue` (`export.pkl` checks that). The C++ code is generated from the symmetric variant.
+class Symmetric extends Annotation {
+  /// The C++ name of the templated class, e.g. `LoadGenInput` for `SymLoadGenInput`.
+  template: String
+}
+
+/// The class is the asymmetric variant of a C++ attribute class that is templated on the symmetry
+/// (`template<asymmetric_t>`); see `Symmetric`.
+class Asymmetric extends Annotation {
+  /// The C++ name of the templated class, e.g. `LoadGenInput` for `AsymLoadGenInput`.
+  template: String
+}
