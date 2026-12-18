@@ -57,7 +57,11 @@ dev = [
     { include-group = "example" },
 ]
 
-code-generation = ["dataclasses_json", "jinja2"]
+code-generation = [
+    "dataclasses_json",
+    "flatbuffers>=25",
+    "jinja2",
+]
 
 doc = [
     "sphinx",
