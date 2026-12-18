@@ -1,0 +1,328 @@
+# SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+#
+# SPDX-License-Identifier: MPL-2.0
+
+id: https://github.com/PowerGridModel/power-grid-model/schema/update
+name: power_grid_model_update
+title: Update attribute classes
+description: >-
+  The attribute classes of the update dataset: the C++ structs that describe one component each, and the
+  layout of the corresponding numpy arrays in Python. Each class lists its own attributes only; a class
+  inherits the attributes of its base class (is_a), which come first.
+prefixes:
+  linkml: https://w3id.org/linkml/
+  pgm: https://github.com/PowerGridModel/power-grid-model/schema/
+default_prefix: pgm
+imports:
+  - linkml:types
+  - types
+  - enums
+
+subsets:
+  update:
+    description: "Update data: changes to the input data, e.g. per scenario of a batch calculation."
+
+classes:
+  BaseUpdate:
+    in_subset: [update]
+    attributes:
+      id:
+        range: ID
+        required: true
+        description: ID of the object
+
+  BranchUpdate:
+    is_a: BaseUpdate
+    in_subset: [update]
+    attributes:
+      from_status:
+        range: IntSBoolean
+        description: whether the branch is connected at each side
+      to_status:
+        range: IntSBoolean
+        description: whether the branch is connected at each side
+
+  Branch3Update:
+    is_a: BaseUpdate
+    in_subset: [update]
+    attributes:
+      status_1:
+        range: IntSBoolean
+        description: whether the branch is connected at each side
+      status_2:
+        range: IntSBoolean
+        description: whether the branch is connected at each side
+      status_3:
+        range: IntSBoolean
+        description: whether the branch is connected at each side
+
+  ApplianceUpdate:
+    is_a: BaseUpdate
+    in_subset: [update]
+    attributes:
+      status:
+        range: IntSBoolean
+        description: whether the appliance is connected
+
+  TransformerUpdate:
+    is_a: BranchUpdate
+    in_subset: [update]
+    attributes:
+      tap_pos:
+        range: IntS
+        description: tap changer parameters
+
+  ThreeWindingTransformerUpdate:
+    is_a: Branch3Update
+    in_subset: [update]
+    attributes:
+      tap_pos:
+        range: IntS
+        description: tap changer parameters
+
+  LoadGenUpdate:
+    is_a: ApplianceUpdate
+    in_subset: [update]
+    annotations:
+      is_template: true
+    attributes:
+      p_specified:
+        range: RealValue
+        description: specified active/reactive power
+      q_specified:
+        range: RealValue
+        description: specified active/reactive power
+
+  AsymLoadGenUpdate:
+    is_a: ApplianceUpdate
+    in_subset: [update]
+    description: >-
+      LoadGenUpdate with ThreePhase instead of RealValue, for LinkML's own generators, which have no templates.
+    annotations:
+      asymmetric_variant_of: LoadGenUpdate
+    attributes:
+      p_specified:
+        range: ThreePhase
+        description: specified active/reactive power
+      q_specified:
+        range: ThreePhase
+        description: specified active/reactive power
+
+  SourceUpdate:
+    is_a: ApplianceUpdate
+    in_subset: [update]
+    attributes:
+      u_ref:
+        range: double
+        description: reference voltage
+      u_ref_angle:
+        range: double
+        description: reference voltage
+      sk:
+        range: double
+        description: short circuit capacity
+      rx_ratio:
+        range: double
+        description: short circuit capacity
+      z01_ratio:
+        range: double
+        description: short circuit capacity
+
+  ShuntUpdate:
+    is_a: ApplianceUpdate
+    in_subset: [update]
+    attributes:
+      g1:
+        range: double
+        description: positive sequence admittance
+      b1:
+        range: double
+        description: positive sequence admittance
+      g0:
+        range: double
+        description: zero sequence admittance
+      b0:
+        range: double
+        description: zero sequence admittance
+
+  VoltageSensorUpdate:
+    is_a: BaseUpdate
+    in_subset: [update]
+    annotations:
+      is_template: true
+    attributes:
+      u_sigma:
+        range: double
+        description: sigma of error margin of voltage measurement
+      u_measured:
+        range: RealValue
+        description: measured voltage magnitude and angle
+      u_angle_measured:
+        range: RealValue
+        description: measured voltage magnitude and angle
+
+  AsymVoltageSensorUpdate:
+    is_a: BaseUpdate
+    in_subset: [update]
+    description: >-
+      VoltageSensorUpdate with ThreePhase instead of RealValue, for LinkML's own generators, which have no templates.
+    annotations:
+      asymmetric_variant_of: VoltageSensorUpdate
+    attributes:
+      u_sigma:
+        range: double
+        description: sigma of error margin of voltage measurement
+      u_measured:
+        range: ThreePhase
+        description: measured voltage magnitude and angle
+      u_angle_measured:
+        range: ThreePhase
+        description: measured voltage magnitude and angle
+
+  PowerSensorUpdate:
+    is_a: BaseUpdate
+    in_subset: [update]
+    annotations:
+      is_template: true
+    attributes:
+      power_sigma:
+        range: double
+        description: sigma of error margin of power measurement
+      p_measured:
+        range: RealValue
+        description: measured active/reactive power
+      q_measured:
+        range: RealValue
+        description: measured active/reactive power
+      p_sigma:
+        range: RealValue
+        description: sigma of error margin of active/reactive power measurement
+      q_sigma:
+        range: RealValue
+        description: sigma of error margin of active/reactive power measurement
+
+  AsymPowerSensorUpdate:
+    is_a: BaseUpdate
+    in_subset: [update]
+    description: >-
+      PowerSensorUpdate with ThreePhase instead of RealValue, for LinkML's own generators, which have no templates.
+    annotations:
+      asymmetric_variant_of: PowerSensorUpdate
+    attributes:
+      power_sigma:
+        range: double
+        description: sigma of error margin of power measurement
+      p_measured:
+        range: ThreePhase
+        description: measured active/reactive power
+      q_measured:
+        range: ThreePhase
+        description: measured active/reactive power
+      p_sigma:
+        range: ThreePhase
+        description: sigma of error margin of active/reactive power measurement
+      q_sigma:
+        range: ThreePhase
+        description: sigma of error margin of active/reactive power measurement
+
+  FaultUpdate:
+    is_a: BaseUpdate
+    in_subset: [update]
+    attributes:
+      status:
+        range: IntSBoolean
+        description: whether the fault is connected
+      fault_type:
+        range: FaultType
+        description: type of the fault
+      fault_phase:
+        range: FaultPhase
+        description: phase(s) of the fault
+      fault_object:
+        range: ID
+        description: ID of the faulted object
+      r_f:
+        range: double
+        description: short circuit impedance
+      x_f:
+        range: double
+        description: short circuit impedance
+
+  RegulatorUpdate:
+    is_a: BaseUpdate
+    in_subset: [update]
+    attributes:
+      status:
+        range: IntSBoolean
+        description: regulator enables
+
+  TransformerTapRegulatorUpdate:
+    is_a: RegulatorUpdate
+    in_subset: [update]
+    attributes:
+      u_set:
+        range: double
+        description: voltage setpoint
+      u_band:
+        range: double
+        description: voltage bandwidth
+      line_drop_compensation_r:
+        range: double
+        description: line drop compensation resistance
+      line_drop_compensation_x:
+        range: double
+        description: line drop compensation reactance
+
+  VoltageRegulatorUpdate:
+    is_a: RegulatorUpdate
+    in_subset: [update]
+    attributes:
+      u_ref:
+        range: double
+        description: reference voltage
+      q_min:
+        range: double
+        description: reactive power limits
+      q_max:
+        range: double
+        description: reactive power limits
+
+  CurrentSensorUpdate:
+    is_a: BaseUpdate
+    in_subset: [update]
+    annotations:
+      is_template: true
+    attributes:
+      i_sigma:
+        range: double
+        description: sigma of error margin of current (angle) measurement
+      i_angle_sigma:
+        range: double
+        description: sigma of error margin of current (angle) measurement
+      i_measured:
+        range: RealValue
+        description: measured current and current angle
+      i_angle_measured:
+        range: RealValue
+        description: measured current and current angle
+
+  AsymCurrentSensorUpdate:
+    is_a: BaseUpdate
+    in_subset: [update]
+    description: >-
+      CurrentSensorUpdate with ThreePhase instead of RealValue, for LinkML's own generators, which have no templates.
+    annotations:
+      asymmetric_variant_of: CurrentSensorUpdate
+    attributes:
+      i_sigma:
+        range: double
+        description: sigma of error margin of current (angle) measurement
+      i_angle_sigma:
+        range: double
+        description: sigma of error margin of current (angle) measurement
+      i_measured:
+        range: ThreePhase
+        description: measured current and current angle
+      i_angle_measured:
+        range: ThreePhase
+        description: measured current and current angle

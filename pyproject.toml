@@ -57,7 +57,11 @@ dev = [
     { include-group = "example" },
 ]
 
-code-generation = ["dataclasses_json", "jinja2"]
+code-generation = [
+    "dataclasses_json",
+    "jinja2",
+    "linkml-runtime>=1.9",
+]
 
 doc = [
     "sphinx",
@@ -72,6 +76,7 @@ doc = [
     "gitpython",
     "pylint",
 ]
+code-generation-native = [{ include-group = "code-generation" }, "linkml>=1.9"]
 
 [project.urls]
 Homepage = "https://lfenergy.org/projects/power-grid-model/"

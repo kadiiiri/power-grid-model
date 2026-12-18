@@ -1,0 +1,599 @@
+# SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+#
+# SPDX-License-Identifier: MPL-2.0
+
+id: https://github.com/PowerGridModel/power-grid-model/schema/output
+name: power_grid_model_output
+title: Output attribute classes
+description: >-
+  The attribute classes of the output dataset: the C++ structs that describe one component each, and the
+  layout of the corresponding numpy arrays in Python. Each class lists its own attributes only; a class
+  inherits the attributes of its base class (is_a), which come first.
+prefixes:
+  linkml: https://w3id.org/linkml/
+  pgm: https://github.com/PowerGridModel/power-grid-model/schema/
+default_prefix: pgm
+imports:
+  - linkml:types
+  - types
+  - enums
+
+subsets:
+  output:
+    description: "Output data: the results of a calculation."
+
+classes:
+  BaseOutput:
+    in_subset: [output]
+    attributes:
+      id:
+        range: ID
+        required: true
+        description: ID of the object
+      energized:
+        range: IntSBoolean
+        required: true
+        description: whether the object is energized
+
+  NodeOutput:
+    is_a: BaseOutput
+    in_subset: [output]
+    annotations:
+      is_template: true
+    attributes:
+      u_pu:
+        range: RealValue
+        required: true
+        description: voltage magnitude and angle
+      u:
+        range: RealValue
+        required: true
+        description: voltage magnitude and angle
+      u_angle:
+        range: RealValue
+        required: true
+        description: voltage magnitude and angle
+      p:
+        range: RealValue
+        required: true
+        description: node injection
+      q:
+        range: RealValue
+        required: true
+        description: node injection
+
+  AsymNodeOutput:
+    is_a: BaseOutput
+    in_subset: [output]
+    description: >-
+      NodeOutput with ThreePhase instead of RealValue, for LinkML's own generators, which have no templates.
+    annotations:
+      asymmetric_variant_of: NodeOutput
+    attributes:
+      u_pu:
+        range: ThreePhase
+        required: true
+        description: voltage magnitude and angle
+      u:
+        range: ThreePhase
+        required: true
+        description: voltage magnitude and angle
+      u_angle:
+        range: ThreePhase
+        required: true
+        description: voltage magnitude and angle
+      p:
+        range: ThreePhase
+        required: true
+        description: node injection
+      q:
+        range: ThreePhase
+        required: true
+        description: node injection
+
+  BranchOutput:
+    is_a: BaseOutput
+    in_subset: [output]
+    annotations:
+      is_template: true
+    attributes:
+      loading:
+        range: double
+        required: true
+        description: loading of the branch
+      p_from:
+        range: RealValue
+        required: true
+        description: power flow at from-side
+      q_from:
+        range: RealValue
+        required: true
+        description: power flow at from-side
+      i_from:
+        range: RealValue
+        required: true
+        description: power flow at from-side
+      s_from:
+        range: RealValue
+        required: true
+        description: power flow at from-side
+      p_to:
+        range: RealValue
+        required: true
+        description: power flow at to-side
+      q_to:
+        range: RealValue
+        required: true
+        description: power flow at to-side
+      i_to:
+        range: RealValue
+        required: true
+        description: power flow at to-side
+      s_to:
+        range: RealValue
+        required: true
+        description: power flow at to-side
+
+  AsymBranchOutput:
+    is_a: BaseOutput
+    in_subset: [output]
+    description: >-
+      BranchOutput with ThreePhase instead of RealValue, for LinkML's own generators, which have no templates.
+    annotations:
+      asymmetric_variant_of: BranchOutput
+    attributes:
+      loading:
+        range: double
+        required: true
+        description: loading of the branch
+      p_from:
+        range: ThreePhase
+        required: true
+        description: power flow at from-side
+      q_from:
+        range: ThreePhase
+        required: true
+        description: power flow at from-side
+      i_from:
+        range: ThreePhase
+        required: true
+        description: power flow at from-side
+      s_from:
+        range: ThreePhase
+        required: true
+        description: power flow at from-side
+      p_to:
+        range: ThreePhase
+        required: true
+        description: power flow at to-side
+      q_to:
+        range: ThreePhase
+        required: true
+        description: power flow at to-side
+      i_to:
+        range: ThreePhase
+        required: true
+        description: power flow at to-side
+      s_to:
+        range: ThreePhase
+        required: true
+        description: power flow at to-side
+
+  Branch3Output:
+    is_a: BaseOutput
+    in_subset: [output]
+    annotations:
+      is_template: true
+    attributes:
+      loading_1:
+        range: double
+        required: true
+        description: loading of the branch at side 1
+      loading_2:
+        range: double
+        required: true
+        description: loading of the branch at side 2
+      loading_3:
+        range: double
+        required: true
+        description: loading of the branch at side 3
+      loading:
+        range: double
+        required: true
+        description: loading of the branch
+      p_1:
+        range: RealValue
+        required: true
+        description: power flow at side 1
+      q_1:
+        range: RealValue
+        required: true
+        description: power flow at side 1
+      i_1:
+        range: RealValue
+        required: true
+        description: power flow at side 1
+      s_1:
+        range: RealValue
+        required: true
+        description: power flow at side 1
+      p_2:
+        range: RealValue
+        required: true
+        description: power flow at side 2
+      q_2:
+        range: RealValue
+        required: true
+        description: power flow at side 2
+      i_2:
+        range: RealValue
+        required: true
+        description: power flow at side 2
+      s_2:
+        range: RealValue
+        required: true
+        description: power flow at side 2
+      p_3:
+        range: RealValue
+        required: true
+        description: power flow at side 3
+      q_3:
+        range: RealValue
+        required: true
+        description: power flow at side 3
+      i_3:
+        range: RealValue
+        required: true
+        description: power flow at side 3
+      s_3:
+        range: RealValue
+        required: true
+        description: power flow at side 3
+
+  AsymBranch3Output:
+    is_a: BaseOutput
+    in_subset: [output]
+    description: >-
+      Branch3Output with ThreePhase instead of RealValue, for LinkML's own generators, which have no templates.
+    annotations:
+      asymmetric_variant_of: Branch3Output
+    attributes:
+      loading_1:
+        range: double
+        required: true
+        description: loading of the branch at side 1
+      loading_2:
+        range: double
+        required: true
+        description: loading of the branch at side 2
+      loading_3:
+        range: double
+        required: true
+        description: loading of the branch at side 3
+      loading:
+        range: double
+        required: true
+        description: loading of the branch
+      p_1:
+        range: ThreePhase
+        required: true
+        description: power flow at side 1
+      q_1:
+        range: ThreePhase
+        required: true
+        description: power flow at side 1
+      i_1:
+        range: ThreePhase
+        required: true
+        description: power flow at side 1
+      s_1:
+        range: ThreePhase
+        required: true
+        description: power flow at side 1
+      p_2:
+        range: ThreePhase
+        required: true
+        description: power flow at side 2
+      q_2:
+        range: ThreePhase
+        required: true
+        description: power flow at side 2
+      i_2:
+        range: ThreePhase
+        required: true
+        description: power flow at side 2
+      s_2:
+        range: ThreePhase
+        required: true
+        description: power flow at side 2
+      p_3:
+        range: ThreePhase
+        required: true
+        description: power flow at side 3
+      q_3:
+        range: ThreePhase
+        required: true
+        description: power flow at side 3
+      i_3:
+        range: ThreePhase
+        required: true
+        description: power flow at side 3
+      s_3:
+        range: ThreePhase
+        required: true
+        description: power flow at side 3
+
+  ApplianceOutput:
+    is_a: BaseOutput
+    in_subset: [output]
+    annotations:
+      is_template: true
+    attributes:
+      p:
+        range: RealValue
+        required: true
+        description: power flow of the appliance
+      q:
+        range: RealValue
+        required: true
+        description: power flow of the appliance
+      i:
+        range: RealValue
+        required: true
+        description: power flow of the appliance
+      s:
+        range: RealValue
+        required: true
+        description: power flow of the appliance
+      pf:
+        range: RealValue
+        required: true
+        description: power flow of the appliance
+
+  AsymApplianceOutput:
+    is_a: BaseOutput
+    in_subset: [output]
+    description: >-
+      ApplianceOutput with ThreePhase instead of RealValue, for LinkML's own generators, which have no templates.
+    annotations:
+      asymmetric_variant_of: ApplianceOutput
+    attributes:
+      p:
+        range: ThreePhase
+        required: true
+        description: power flow of the appliance
+      q:
+        range: ThreePhase
+        required: true
+        description: power flow of the appliance
+      i:
+        range: ThreePhase
+        required: true
+        description: power flow of the appliance
+      s:
+        range: ThreePhase
+        required: true
+        description: power flow of the appliance
+      pf:
+        range: ThreePhase
+        required: true
+        description: power flow of the appliance
+
+  VoltageSensorOutput:
+    is_a: BaseOutput
+    in_subset: [output]
+    annotations:
+      is_template: true
+    attributes:
+      u_residual:
+        range: RealValue
+        required: true
+        description: deviation between the measured value and calculated value
+      u_angle_residual:
+        range: RealValue
+        required: true
+        description: deviation between the measured value and calculated value
+
+  AsymVoltageSensorOutput:
+    is_a: BaseOutput
+    in_subset: [output]
+    description: >-
+      VoltageSensorOutput with ThreePhase instead of RealValue, for LinkML's own generators, which have no templates.
+    annotations:
+      asymmetric_variant_of: VoltageSensorOutput
+    attributes:
+      u_residual:
+        range: ThreePhase
+        required: true
+        description: deviation between the measured value and calculated value
+      u_angle_residual:
+        range: ThreePhase
+        required: true
+        description: deviation between the measured value and calculated value
+
+  PowerSensorOutput:
+    is_a: BaseOutput
+    in_subset: [output]
+    annotations:
+      is_template: true
+    attributes:
+      p_residual:
+        range: RealValue
+        required: true
+        description: deviation between the measured value and calculated value
+      q_residual:
+        range: RealValue
+        required: true
+        description: deviation between the measured value and calculated value
+
+  AsymPowerSensorOutput:
+    is_a: BaseOutput
+    in_subset: [output]
+    description: >-
+      PowerSensorOutput with ThreePhase instead of RealValue, for LinkML's own generators, which have no templates.
+    annotations:
+      asymmetric_variant_of: PowerSensorOutput
+    attributes:
+      p_residual:
+        range: ThreePhase
+        required: true
+        description: deviation between the measured value and calculated value
+      q_residual:
+        range: ThreePhase
+        required: true
+        description: deviation between the measured value and calculated value
+
+  FaultOutput:
+    is_a: BaseOutput
+    in_subset: [output]
+
+  FaultShortCircuitOutput:
+    is_a: BaseOutput
+    in_subset: [output]
+    attributes:
+      i_f:
+        range: ThreePhase
+        required: true
+        description: three phase short circuit current magnitude
+      i_f_angle:
+        range: ThreePhase
+        required: true
+        description: three phase short circuit current angle
+
+  NodeShortCircuitOutput:
+    is_a: BaseOutput
+    in_subset: [output]
+    attributes:
+      u_pu:
+        range: ThreePhase
+        required: true
+        description: initial three phase line-to-ground short circuit voltage magnitude and angle
+      u:
+        range: ThreePhase
+        required: true
+        description: initial three phase line-to-ground short circuit voltage magnitude and angle
+      u_angle:
+        range: ThreePhase
+        required: true
+        description: initial three phase line-to-ground short circuit voltage magnitude and angle
+
+  BranchShortCircuitOutput:
+    is_a: BaseOutput
+    in_subset: [output]
+    attributes:
+      i_from:
+        range: ThreePhase
+        required: true
+        description: initial three phase short circuit current flow at from-side
+      i_from_angle:
+        range: ThreePhase
+        required: true
+        description: initial three phase short circuit current flow at from-side
+      i_to:
+        range: ThreePhase
+        required: true
+        description: initial three phase short circuit current flow at to-side
+      i_to_angle:
+        range: ThreePhase
+        required: true
+        description: initial three phase short circuit current flow at to-side
+
+  Branch3ShortCircuitOutput:
+    is_a: BaseOutput
+    in_subset: [output]
+    attributes:
+      i_1:
+        range: ThreePhase
+        required: true
+        description: initial three phase short circuit current flow at side 1
+      i_1_angle:
+        range: ThreePhase
+        required: true
+        description: initial three phase short circuit current flow at side 1
+      i_2:
+        range: ThreePhase
+        required: true
+        description: initial three phase short circuit current flow at side 2
+      i_2_angle:
+        range: ThreePhase
+        required: true
+        description: initial three phase short circuit current flow at side 2
+      i_3:
+        range: ThreePhase
+        required: true
+        description: initial three phase short circuit current flow at side 3
+      i_3_angle:
+        range: ThreePhase
+        required: true
+        description: initial three phase short circuit current flow at side 3
+
+  ApplianceShortCircuitOutput:
+    is_a: BaseOutput
+    in_subset: [output]
+    attributes:
+      i:
+        range: ThreePhase
+        required: true
+        description: initial three phase short circuit current flow of the appliance
+      i_angle:
+        range: ThreePhase
+        required: true
+        description: initial three phase short circuit current flow of the appliance
+
+  SensorShortCircuitOutput:
+    is_a: BaseOutput
+    in_subset: [output]
+
+  TransformerTapRegulatorOutput:
+    is_a: BaseOutput
+    in_subset: [output]
+    attributes:
+      tap_pos:
+        range: IntS
+        required: true
+        description: result of regulated tap position
+
+  VoltageRegulatorOutput:
+    is_a: BaseOutput
+    in_subset: [output]
+    attributes:
+      limit_violated:
+        range: IntS
+        required: true
+        description: indicates whether voltage limits are violated
+
+  RegulatorShortCircuitOutput:
+    is_a: BaseOutput
+    in_subset: [output]
+
+  CurrentSensorOutput:
+    is_a: BaseOutput
+    in_subset: [output]
+    annotations:
+      is_template: true
+    attributes:
+      i_residual:
+        range: RealValue
+        required: true
+        description: deviation between the measured value and calculated value
+      i_angle_residual:
+        range: RealValue
+        required: true
+        description: deviation between the measured value and calculated value
+
+  AsymCurrentSensorOutput:
+    is_a: BaseOutput
+    in_subset: [output]
+    description: >-
+      CurrentSensorOutput with ThreePhase instead of RealValue, for LinkML's own generators, which have no templates.
+    annotations:
+      asymmetric_variant_of: CurrentSensorOutput
+    attributes:
+      i_residual:
+        range: ThreePhase
+        required: true
+        description: deviation between the measured value and calculated value
+      i_angle_residual:
+        range: ThreePhase
+        required: true
+        description: deviation between the measured value and calculated value

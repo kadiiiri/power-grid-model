@@ -1,0 +1,395 @@
+# SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+#
+# SPDX-License-Identifier: MPL-2.0
+
+id: https://github.com/PowerGridModel/power-grid-model/schema/datasets
+name: power_grid_model_datasets
+title: Datasets
+description: The datasets, which combine the attribute classes of the components.
+prefixes:
+  linkml: https://w3id.org/linkml/
+  pgm: https://github.com/PowerGridModel/power-grid-model/schema/
+default_prefix: pgm
+imports:
+  - linkml:types
+  - input
+  - output
+  - update
+
+classes:
+  Dataset:
+    abstract: true
+    description: >-
+      A dataset holds, per component type, an array of the attribute class that describes one component of that
+      type. Each attribute of a dataset is a component type (e.g. node), with the attribute class as range; several
+      component types can share an attribute class (e.g. sym_load, sym_gen, asym_load and asym_gen).
+      The name of a dataset is the name of its class in snake_case without the suffix Dataset, e.g. sc_output.
+
+  InputDataset:
+    is_a: Dataset
+    description: Input data of a model, the static description of the grid.
+    attributes:
+      node:
+        range: NodeInput
+        multivalued: true
+      line:
+        range: LineInput
+        multivalued: true
+      asym_line:
+        range: AsymLineInput
+        multivalued: true
+      link:
+        range: LinkInput
+        multivalued: true
+      generic_branch:
+        range: GenericBranchInput
+        multivalued: true
+      transformer:
+        range: TransformerInput
+        multivalued: true
+      transformer_tap_regulator:
+        range: TransformerTapRegulatorInput
+        multivalued: true
+      three_winding_transformer:
+        range: ThreeWindingTransformerInput
+        multivalued: true
+      sym_load:
+        range: LoadGenInput
+        multivalued: true
+      sym_gen:
+        range: LoadGenInput
+        multivalued: true
+      asym_load:
+        range: AsymLoadGenInput
+        multivalued: true
+      asym_gen:
+        range: AsymLoadGenInput
+        multivalued: true
+      voltage_regulator:
+        range: VoltageRegulatorInput
+        multivalued: true
+      shunt:
+        range: ShuntInput
+        multivalued: true
+      source:
+        range: SourceInput
+        multivalued: true
+      sym_voltage_sensor:
+        range: VoltageSensorInput
+        multivalued: true
+      asym_voltage_sensor:
+        range: AsymVoltageSensorInput
+        multivalued: true
+      sym_power_sensor:
+        range: PowerSensorInput
+        multivalued: true
+      asym_power_sensor:
+        range: AsymPowerSensorInput
+        multivalued: true
+      sym_current_sensor:
+        range: CurrentSensorInput
+        multivalued: true
+      asym_current_sensor:
+        range: AsymCurrentSensorInput
+        multivalued: true
+      fault:
+        range: FaultInput
+        multivalued: true
+
+  OutputDataset:
+    is_a: Dataset
+    description: >-
+      Output of power flow and state estimation calculations; templated on the symmetry, i.e. it exists as
+      sym_output and asym_output.
+    annotations:
+      is_template: true
+    attributes:
+      node:
+        range: NodeOutput
+        multivalued: true
+      line:
+        range: BranchOutput
+        multivalued: true
+      link:
+        range: BranchOutput
+        multivalued: true
+      transformer:
+        range: BranchOutput
+        multivalued: true
+      generic_branch:
+        range: BranchOutput
+        multivalued: true
+      asym_line:
+        range: BranchOutput
+        multivalued: true
+      transformer_tap_regulator:
+        range: TransformerTapRegulatorOutput
+        multivalued: true
+      three_winding_transformer:
+        range: Branch3Output
+        multivalued: true
+      sym_load:
+        range: ApplianceOutput
+        multivalued: true
+      sym_gen:
+        range: ApplianceOutput
+        multivalued: true
+      asym_load:
+        range: ApplianceOutput
+        multivalued: true
+      asym_gen:
+        range: ApplianceOutput
+        multivalued: true
+      shunt:
+        range: ApplianceOutput
+        multivalued: true
+      source:
+        range: ApplianceOutput
+        multivalued: true
+      voltage_regulator:
+        range: VoltageRegulatorOutput
+        multivalued: true
+      sym_voltage_sensor:
+        range: VoltageSensorOutput
+        multivalued: true
+      asym_voltage_sensor:
+        range: VoltageSensorOutput
+        multivalued: true
+      sym_power_sensor:
+        range: PowerSensorOutput
+        multivalued: true
+      asym_power_sensor:
+        range: PowerSensorOutput
+        multivalued: true
+      sym_current_sensor:
+        range: CurrentSensorOutput
+        multivalued: true
+      asym_current_sensor:
+        range: CurrentSensorOutput
+        multivalued: true
+      fault:
+        range: FaultOutput
+        multivalued: true
+        deprecated: Kept for backward compatibility only; to be removed in power-grid-model v2.
+
+  AsymOutputDataset:
+    is_a: Dataset
+    description: >-
+      The asymmetric output (asym_output) for LinkML's own generators, which have no templates: OutputDataset
+      with the asymmetric variants of the templated classes. The generated code of power-grid-model uses
+      OutputDataset.
+    annotations:
+      asymmetric_variant_of: OutputDataset
+    attributes:
+      node:
+        range: AsymNodeOutput
+        multivalued: true
+      line:
+        range: AsymBranchOutput
+        multivalued: true
+      link:
+        range: AsymBranchOutput
+        multivalued: true
+      transformer:
+        range: AsymBranchOutput
+        multivalued: true
+      generic_branch:
+        range: AsymBranchOutput
+        multivalued: true
+      asym_line:
+        range: AsymBranchOutput
+        multivalued: true
+      transformer_tap_regulator:
+        range: TransformerTapRegulatorOutput
+        multivalued: true
+      three_winding_transformer:
+        range: AsymBranch3Output
+        multivalued: true
+      sym_load:
+        range: AsymApplianceOutput
+        multivalued: true
+      sym_gen:
+        range: AsymApplianceOutput
+        multivalued: true
+      asym_load:
+        range: AsymApplianceOutput
+        multivalued: true
+      asym_gen:
+        range: AsymApplianceOutput
+        multivalued: true
+      shunt:
+        range: AsymApplianceOutput
+        multivalued: true
+      source:
+        range: AsymApplianceOutput
+        multivalued: true
+      voltage_regulator:
+        range: VoltageRegulatorOutput
+        multivalued: true
+      sym_voltage_sensor:
+        range: AsymVoltageSensorOutput
+        multivalued: true
+      asym_voltage_sensor:
+        range: AsymVoltageSensorOutput
+        multivalued: true
+      sym_power_sensor:
+        range: AsymPowerSensorOutput
+        multivalued: true
+      asym_power_sensor:
+        range: AsymPowerSensorOutput
+        multivalued: true
+      sym_current_sensor:
+        range: AsymCurrentSensorOutput
+        multivalued: true
+      asym_current_sensor:
+        range: AsymCurrentSensorOutput
+        multivalued: true
+      fault:
+        range: FaultOutput
+        multivalued: true
+        deprecated: Kept for backward compatibility only; to be removed in power-grid-model v2.
+
+
+  UpdateDataset:
+    is_a: Dataset
+    description: Update data, e.g. the changes to the input data per scenario of a batch calculation.
+    attributes:
+      node:
+        range: BaseUpdate
+        multivalued: true
+      line:
+        range: BranchUpdate
+        multivalued: true
+      asym_line:
+        range: BranchUpdate
+        multivalued: true
+      link:
+        range: BranchUpdate
+        multivalued: true
+      transformer:
+        range: TransformerUpdate
+        multivalued: true
+      transformer_tap_regulator:
+        range: TransformerTapRegulatorUpdate
+        multivalued: true
+      three_winding_transformer:
+        range: ThreeWindingTransformerUpdate
+        multivalued: true
+      sym_load:
+        range: LoadGenUpdate
+        multivalued: true
+      sym_gen:
+        range: LoadGenUpdate
+        multivalued: true
+      asym_load:
+        range: AsymLoadGenUpdate
+        multivalued: true
+      asym_gen:
+        range: AsymLoadGenUpdate
+        multivalued: true
+      voltage_regulator:
+        range: VoltageRegulatorUpdate
+        multivalued: true
+      shunt:
+        range: ApplianceUpdate
+        multivalued: true
+      source:
+        range: SourceUpdate
+        multivalued: true
+      sym_voltage_sensor:
+        range: VoltageSensorUpdate
+        multivalued: true
+      asym_voltage_sensor:
+        range: AsymVoltageSensorUpdate
+        multivalued: true
+      sym_power_sensor:
+        range: PowerSensorUpdate
+        multivalued: true
+      asym_power_sensor:
+        range: AsymPowerSensorUpdate
+        multivalued: true
+      sym_current_sensor:
+        range: CurrentSensorUpdate
+        multivalued: true
+      asym_current_sensor:
+        range: AsymCurrentSensorUpdate
+        multivalued: true
+      fault:
+        range: FaultUpdate
+        multivalued: true
+
+  ScOutputDataset:
+    is_a: Dataset
+    description: Output of short circuit calculations.
+    attributes:
+      node:
+        range: NodeShortCircuitOutput
+        multivalued: true
+      line:
+        range: BranchShortCircuitOutput
+        multivalued: true
+      link:
+        range: BranchShortCircuitOutput
+        multivalued: true
+      transformer:
+        range: BranchShortCircuitOutput
+        multivalued: true
+      asym_line:
+        range: BranchShortCircuitOutput
+        multivalued: true
+      three_winding_transformer:
+        range: Branch3ShortCircuitOutput
+        multivalued: true
+      sym_load:
+        range: ApplianceShortCircuitOutput
+        multivalued: true
+      sym_gen:
+        range: ApplianceShortCircuitOutput
+        multivalued: true
+      asym_load:
+        range: ApplianceShortCircuitOutput
+        multivalued: true
+      asym_gen:
+        range: ApplianceShortCircuitOutput
+        multivalued: true
+      shunt:
+        range: ApplianceShortCircuitOutput
+        multivalued: true
+      source:
+        range: ApplianceShortCircuitOutput
+        multivalued: true
+      transformer_tap_regulator:
+        range: RegulatorShortCircuitOutput
+        multivalued: true
+        deprecated: Kept for backward compatibility only; to be removed in power-grid-model v2.
+      voltage_regulator:
+        range: RegulatorShortCircuitOutput
+        multivalued: true
+        deprecated: Kept for backward compatibility only; to be removed in power-grid-model v2.
+      sym_voltage_sensor:
+        range: SensorShortCircuitOutput
+        multivalued: true
+        deprecated: Kept for backward compatibility only; to be removed in power-grid-model v2.
+      asym_voltage_sensor:
+        range: SensorShortCircuitOutput
+        multivalued: true
+        deprecated: Kept for backward compatibility only; to be removed in power-grid-model v2.
+      sym_power_sensor:
+        range: SensorShortCircuitOutput
+        multivalued: true
+        deprecated: Kept for backward compatibility only; to be removed in power-grid-model v2.
+      asym_power_sensor:
+        range: SensorShortCircuitOutput
+        multivalued: true
+        deprecated: Kept for backward compatibility only; to be removed in power-grid-model v2.
+      sym_current_sensor:
+        range: SensorShortCircuitOutput
+        multivalued: true
+        deprecated: Kept for backward compatibility only; to be removed in power-grid-model v2.
+      asym_current_sensor:
+        range: SensorShortCircuitOutput
+        multivalued: true
+        deprecated: Kept for backward compatibility only; to be removed in power-grid-model v2.
+      fault:
+        range: FaultShortCircuitOutput
+        multivalued: true

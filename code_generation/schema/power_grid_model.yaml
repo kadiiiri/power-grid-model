@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# The power-grid-model schema: the single source of truth of code_generation/code_gen.py.
+#
+# Conventions on top of plain LinkML (read by code_generation/frontends/linkml_frontend.py):
+#   * the order of everything is significant: the generated code lists classes, attributes, datasets,
+#     components, error codes and exceptions in the order in which they are declared here;
+#   * attribute classes belong to the attribute dataset named by their subset (in_subset: [input|output|update]);
+#   * annotation is_template: true marks an attribute class or dataset that is templated on the symmetry
+#     (C++ symmetric_t / asymmetric_t; sym_ / asym_ datasets);
+#   * annotation cpp_type of a type is its C++ spelling (types.yaml); an attribute whose range is a type based on
+#     boolean (IntSBoolean) is an IntS in C++ and a boolean in languages that have one; the value class ThreePhase
+#     (types.yaml) is the three-phase value, RealValue<asymmetric_t>;
+#   * annotation asymmetric_variant_of: the class (or dataset) is the asymmetric form of a templated one, with ThreePhase
+#     instead of RealValue, for LinkML's own generators (see NATIVE_JAVA.md); the frontend checks that it repeats the
+#     templated class and leaves it out of the generated code, which uses the templated class;
+#   * required: true marks the attributes that always have a value (id, and the output attributes);
+#   * the enums with annotation underlying_type are the enumerations of the C++ core that attributes use as range
+#     (enums.yaml); the annotation value of a permissible value is its C++ value;
+#   * annotations of the error codes: see error_codes.yaml.
+
+id: https://github.com/PowerGridModel/power-grid-model/schema
+name: power_grid_model
+title: power-grid-model data model
+description: >-
+  The data model of power-grid-model: the attribute classes of the components, the datasets that combine them,
+  the enumerations of the attributes and the error codes of the C API.
+license: MPL-2.0
+prefixes:
+  linkml: https://w3id.org/linkml/
+  pgm: https://github.com/PowerGridModel/power-grid-model/schema/
+default_prefix: pgm
+imports:
+  - linkml:types
+  - types
+  - enums
+  - input
+  - output
+  - update
+  - datasets
+  - error_codes
