@@ -67,7 +67,18 @@ jobs:
 
       - name: Check generated code
         if: success()
+        env:
+          PKL_VERSION: 0.33.1
         run: |
+          # the code generation reads the Pkl schema in code_generation/schema with the pkl CLI
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/pkl" \
+            "https://github.com/apple/pkl/releases/download/${PKL_VERSION}/pkl-linux-amd64"
+          chmod +x "$RUNNER_TEMP/pkl"
+          export PKL="$RUNNER_TEMP/pkl"
+          "$PKL" format --diff-name-only code_generation/schema || {
+            echo "These Pkl files are not formatted, run: pkl format -w code_generation/schema"
+            exit 1
+          }
           uv sync --locked --group code-generation
           uv run --frozen code_generation/code_gen.py
           if [ -n "$(git status --porcelain)" ]; then

@@ -1,0 +1,326 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+/// Renders the schema as JSON in the shape of the code generator's intermediate representation (`SchemaModel` in
+/// `code_generation/meta_data.py`): `pkl eval -f json code_generation/schema/export.pkl`.
+///
+/// The attribute classes are read with `pkl:reflect`: classes and properties come in declaration order.
+/// A class templated on the symmetry is declared as a `@Symmetric` and an `@Asymmetric` variant; the IR has one class,
+/// read from the symmetric variant.
+module export
+
+import "pkl:reflect"
+
+import "Annotations.pkl"
+import "AttributeClasses.pkl"
+import "dataset_definitions.pkl" as datasetDefinitions
+import "DatasetDefinitions.pkl"
+import "Datasets.pkl"
+import "error_codes.pkl" as errorCodeData
+import "ErrorCodes.pkl"
+import "Input.pkl"
+import "Output.pkl"
+import "Update.pkl"
+
+/// The attribute-class modules, by the name of their dataset (also the name of the generated files).
+local attributeModules: Map<String, Module> =
+  Map("input", Input, "output", Output, "update", Update)
+
+local function cppEnum(alias: reflect.TypeAlias): Annotations.CppEnum? =
+  alias.annotations.findOrNull((it) -> it is Annotations.CppEnum)
+
+/// A nullable type (`Float?`, "not specified" in the input and update data) has the C++ type of its member.
+local function nonNull(type: reflect.Type): reflect.Type =
+  if (type is reflect.NullableType) type.member else type
+
+/// The C++ spelling of an attribute type: `double` for `Float`, `IntS` for `Boolean`, the name of a `@CppEnum` type
+/// alias, else the `@CppType` of its type alias.
+local function cppType(where: String, nullableType: reflect.Type): String =
+  let (type = nonNull(nullableType))
+  let (declaration = if (type is reflect.DeclaredType) type.referent else null)
+    if (declaration is reflect.Class && declaration.reflectee == Float)
+      "double"
+    else if (declaration is reflect.Class && declaration.reflectee == Boolean)
+      "IntS"
+    else if (declaration is reflect.TypeAlias && cppEnum(declaration) != null)
+      declaration.name
+    else
+      declaration?.annotations?.findOrNull((it) -> it is Annotations.CppType)?.name
+        ?? throw(
+          "\(where): use Float, Boolean or a type alias with @CppType or @CppEnum (see AttributeClasses.pkl)"
+        )
+
+local function isBoolean(nullableType: reflect.Type): Boolean =
+  let (type = nonNull(nullableType))
+    type is reflect.DeclaredType
+      && type.referent is reflect.Class
+      && type.referent.reflectee == Boolean
+
+local function symmetric(cls: reflect.Class): Annotations.Symmetric? =
+  cls.annotations.findOrNull((it) -> it is Annotations.Symmetric)
+
+local function asymmetric(cls: reflect.Class): Annotations.Asymmetric? =
+  cls.annotations.findOrNull((it) -> it is Annotations.Asymmetric)
+
+local function isTemplate(cls: reflect.Class): Boolean = symmetric(cls) != null
+
+/// The name of the class in the IR (and in C++): the template name of a `@Symmetric` variant.
+local function irName(cls: reflect.Class): String = symmetric(cls)?.template ?? cls.name
+
+/// The attribute classes of all attribute-class modules.
+local allClasses: List<reflect.Class> =
+  attributeModules.values.flatMap((it) -> reflect.Module(it).classes.values)
+
+/// The `@Asymmetric` variant of a `@Symmetric` class.
+local function asymmetricVariant(symmetricClass: reflect.Class): reflect.Class =
+  allClasses.findOrNull((it) -> asymmetric(it)?.template == symmetric(symmetricClass)!!.template)
+    ?? throw("\(symmetricClass.name) has no @Asymmetric variant")
+
+/// The type of an attribute, as a string: the name of the class or type alias, `?` if nullable.
+local function typeName(where: String, type: reflect.Type): String =
+  if (type is reflect.NullableType)
+    typeName(where, type.member) + "?"
+  else if (type is reflect.DeclaredType)
+    type.referent.name
+  else
+    throw("\(where): use a class or a type alias")
+
+/// The asymmetric variant of a class has the base class, attributes and doc comments of the symmetric one, with
+/// `AsymRealValue` for `RealValue`.
+local function checkVariants(symmetricClass: reflect.Class): Boolean =
+  let (asymmetricClass = asymmetricVariant(symmetricClass))
+  let (
+    signature = (cls: reflect.Class, asym: Boolean) ->
+      List(cls.superclass?.name)
+        + cls.properties.values.map((property) ->
+          let (type = typeName("\(cls.name).\(property.name)", property.type))
+            List(
+              property.name,
+              property.docComment,
+              if (asym || !type.startsWith("RealValue")) type else "Asym" + type,
+            )
+        )
+  )
+    if (signature.apply(symmetricClass, false) == signature.apply(asymmetricClass, true))
+      true
+    else
+      throw(
+        "\(asymmetricClass.name) must have the base class and attributes of \(symmetricClass.name), with AsymRealValue for RealValue"
+      )
+
+local function attribute(owner: reflect.Class, property: reflect.Property): Dynamic =
+  let (where = "\(owner.name).\(property.name)")
+  let (dataType = cppType(where, property.type))
+    if (dataType == "RealValue<sym>" && !isTemplate(owner))
+      throw("\(where): RealValue is only allowed in @Symmetric classes")
+    else
+      new Dynamic {
+        data_type = dataType
+        names = property.name
+        description = property.docComment ?? throw("\(where) has no doc comment (its description)")
+        boolean = isBoolean(property.type)
+      }
+
+local function attributeClass(cls: reflect.Class): Dynamic = new {
+  name = irName(cls)
+  base =
+    if (cls.superclass == null || cls.superclass.reflectee == Typed) null else cls.superclass.name
+  is_template = isTemplate(cls) && checkVariants(cls)
+  attributes = cls.properties.values.map((property) -> attribute(cls, property))
+}
+
+attribute_datasets: List<Dynamic> =
+  attributeModules.entries.map((entry) -> new Dynamic {
+    name = entry.key
+    classes =
+      reflect
+        .Module(entry.value)
+        .classes
+        .values
+        .filter((cls) -> asymmetric(cls) == null)
+        .map((cls) -> attributeClass(cls))
+  })
+
+/// The names of an enum: the string literals of its type alias, which must match the names of its `@CppEnum`.
+local function enumNames(alias: reflect.TypeAlias, annotation: Annotations.CppEnum): List<String> =
+  let (names = annotation.values.keys.toList())
+  let (
+    literals =
+      if (alias.referent is reflect.UnionType)
+        alias.referent.members.map((it) -> if (it is reflect.StringLiteralType) it.value else null)
+      else if (alias.referent is reflect.StringLiteralType)
+        List(alias.referent.value)
+      else
+        List()
+  )
+    if (literals == names)
+      names
+    else
+      throw(
+        "\(alias.name): the type alias must be the union of the names of its @CppEnum values, in order"
+      )
+
+local function enumValue(valueName: String, cppValue: Annotations.CppEnumValue): Dynamic = new {
+  name = valueName
+  value = cppValue.value
+  description = cppValue.description
+  deprecated = cppValue.deprecated
+}
+
+local function enumData(alias: reflect.TypeAlias, annotation: Annotations.CppEnum): Dynamic = new {
+  name = alias.name
+  description = alias.docComment ?? throw("\(alias.name) has no doc comment (its description)")
+  values =
+    enumNames(alias, annotation)
+      .map((valueName) -> enumValue(valueName, annotation.values[valueName]))
+}
+
+/// The `@CppEnum` type aliases of `AttributeClasses.pkl`, in declaration order.
+enums: List<Dynamic> =
+  reflect
+    .Module(AttributeClasses)
+    .typeAliases
+    .values
+    .filter((alias) -> cppEnum(alias) != null)
+    .map((alias) -> enumData(alias, cppEnum(alias)!!))
+
+dataset_maps_name: String = reflect.Module(datasetDefinitions).name
+
+/// The dataset classes of `Datasets.pkl`, by dataset: the symmetric and asymmetric one of a templated dataset.
+local datasetClasses: Map<String, List<Class>> =
+  Map(
+    "input", List(Datasets.InputDataset),
+    "output", List(Datasets.SymOutputDataset, Datasets.AsymOutputDataset),
+    "update", List(Datasets.UpdateDataset),
+    "sc_output", List(Datasets.ScOutputDataset),
+  )
+
+/// The properties that a dataset class must have: name, element class and whether it is deprecated, per component.
+/// The class of a component is the asymmetric variant in the asymmetric class of a templated dataset
+/// (`asymmetricDataset`), and for an `asym_` component in a dataset that is not templated (`asymmetricDataset` null).
+local function expectedProperties(
+  dataset: DatasetDefinitions.Dataset,
+  asymmetricDataset: Boolean?,
+): List<List<Any>> =
+  dataset.components
+    .toList()
+    .flatMap((component) ->
+      let (cls = reflect.Class(component.attributeClass))
+        if (asymmetric(cls) != null)
+          throw(
+            "\(cls.name): a dataset refers to the @Symmetric variant of a class, not the @Asymmetric one"
+          )
+        else
+          component.names
+            .toList()
+            .map((name) ->
+              let (asym = asymmetricDataset ?? name.startsWith("asym_"))
+                List(
+                  name,
+                  if (isTemplate(cls) && asym) asymmetricVariant(cls).reflectee else cls.reflectee,
+                  component.deprecated,
+                )
+            )
+    )
+
+local function actualProperties(datasetClass: Class): List<List<Any>> =
+  reflect
+    .Class(datasetClass)
+    .properties
+    .values
+    .map((property) ->
+      List(
+        property.name,
+        if (property.type is reflect.DeclaredType && property.type.referent.reflectee == Listing)
+          property.type.typeArguments.single.referent.reflectee
+        else
+          throw(
+            "\(datasetClass.simpleName).\(property.name) must be a Listing of an attribute class"
+          ),
+        property.annotations.any((it) -> it is Deprecated),
+      )
+    )
+
+local function checkDatasetClasses(name: String, dataset: DatasetDefinitions.Dataset): Boolean =
+  let (
+    classes =
+      datasetClasses.getOrNull(name) ?? throw("Datasets.pkl has no class for dataset \(name)")
+  )
+    if (
+      classes.length == (if (dataset.isTemplate) 2 else 1)
+        && classes
+          .mapIndexed((index, cls) ->
+            actualProperties(cls)
+              == expectedProperties(dataset, if (dataset.isTemplate) index == 1 else null)
+          )
+          .every((it) -> it)
+    )
+      true
+    else
+      throw(
+        "The classes of dataset \(name) in Datasets.pkl do not match its components in dataset_definitions.pkl"
+      )
+
+dataset_maps: Dynamic = new {
+  all_datasets =
+    datasetDefinitions.datasets
+      .toMap()
+      .entries
+      .map((dataset) -> new Dynamic {
+        name = dataset.key
+        is_template =
+          if (checkDatasetClasses(dataset.key, dataset.value)) dataset.value.isTemplate else false
+        components =
+          dataset.value.components
+            .toList()
+            .map((component) -> new Dynamic {
+              names = component.names.toList()
+              class_name = irName(reflect.Class(component.attributeClass))
+              deprecated = component.deprecated
+            })
+      })
+}
+
+error_codes_name: String = reflect.Module(errorCodeData).name
+
+local errorCodeMap: Map<String, ErrorCodes.ErrorCode> =
+  let (errorCodes = errorCodeData.errorCodes.toMap())
+    if (errorCodes.values.isDistinctBy((errorCode) -> errorCode.value))
+      errorCodes
+    else
+      throw("Several error codes have the same value")
+
+/// Error codes refer to each other as objects; values are unique, so an object identifies its name.
+local errorCodeNames: Map<ErrorCodes.ErrorCode, String> =
+  errorCodeMap.map((name, errorCode) -> Pair(errorCode, name))
+
+local function hex(value: Int): String =
+  "0x" + value.toRadixString(16).toUpperCase().padStart(8, "0")
+
+error_codes: Dynamic = new {
+  error_code_level_n_bits = ErrorCodes.levelBits
+  error_code_max_bits = ErrorCodes.maxBits
+  error_codes =
+    errorCodeMap.entries.map((entry) -> new Dynamic {
+      name = entry.key
+      index = entry.value.index
+      value = hex(entry.value.value)
+      description = entry.value.description
+      base_type = errorCodeNames.getOrNull(entry.value.base)
+      user_type = entry.value.userType
+      public = entry.value.public
+    })
+  exception_mappings =
+    errorCodeData.exceptions
+      .toMap()
+      .entries
+      .map((entry) -> new Dynamic {
+        exception = entry.key
+        error_code = errorCodeNames[entry.value]
+      })
+}
+
+output {
+  renderer = new JsonRenderer {}
+}

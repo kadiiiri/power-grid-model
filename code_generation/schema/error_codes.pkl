@@ -1,0 +1,335 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+/// The error codes of the C API, and the C++ exceptions that map onto them.
+amends "ErrorCodes.pkl"
+
+errorCodes {
+  ["no_error"] {
+    value = 0x00000000
+    description = "No error occurred."
+  }
+
+  ["regular_error"] {
+    value = 0x00000001
+    userType = "PowerGridError"
+    description = "Generic power grid error."
+  }
+
+  ["batch_error"] {
+    value = 0x00000002
+    userType = "PowerGridBatchError"
+    description = "Error occurs in batch calculation."
+  }
+
+  ["serialization_error"] {
+    value = 0x00000003
+    userType = "PowerGridSerializationError"
+    description = "Error occurs during (de-)serialization."
+  }
+
+  ["dataset_error"] {
+    value = 0x00000004
+    userType = "PowerGridDatasetError"
+    description = "Error occurs during dataset handling."
+  }
+
+  ["data_error"] {
+    value = 0x00000005
+    userType = "PowerGridDataError"
+    description = "There was a problem with the contents of the provided data."
+  }
+
+  ["conflict_id"] {
+    base = errorCodes["data_error"]
+    value = 0x00000105
+    userType = "ConflictID"
+    description = "Conflicting IDs found."
+  }
+
+  ["id_not_found"] {
+    base = errorCodes["data_error"]
+    value = 0x00000205
+    userType = "IDNotFound"
+    description = "A reference to a non-existent ID was provided."
+  }
+
+  ["component_data_error"] {
+    base = errorCodes["data_error"]
+    value = 0x00000305
+    userType = "PowerGridComponentDataError"
+    description = "A component data error was found."
+  }
+
+  ["conflict_voltage"] {
+    base = errorCodes["component_data_error"]
+    value = 0x00010305
+    userType = "ConflictVoltage"
+    description = "There is a conflicting voltage."
+  }
+
+  ["invalid_transformer_clock"] {
+    base = errorCodes["component_data_error"]
+    value = 0x00020305
+    userType = "InvalidTransformerClock"
+    description = "Invalid transformer clock found."
+  }
+
+  ["invalid_short_circuit_phase_or_type"] {
+    base = errorCodes["component_data_error"]
+    value = 0x00030305
+    userType = "InvalidShortCircuitPhaseOrType"
+    description = "Invalid (combination of) short circuit types and phase(s) provided."
+  }
+
+  ["multi_component_data_error"] {
+    base = errorCodes["data_error"]
+    value = 0x00000405
+    userType = "PowerGridMultiComponentDataError"
+    description = "A data error was found that affects multiple components."
+  }
+
+  ["id_wrong_type"] {
+    base = errorCodes["multi_component_data_error"]
+    value = 0x00010405
+    userType = "IDWrongType"
+    description = "A referenced ID points to a component that cannot be referenced here."
+  }
+
+  ["invalid_measured_object"] {
+    base = errorCodes["multi_component_data_error"]
+    value = 0x00020405
+    userType = "InvalidMeasuredObject"
+    description = "A provided measured object is invalid."
+  }
+
+  ["invalid_regulated_object"] {
+    base = errorCodes["multi_component_data_error"]
+    value = 0x00030405
+    userType = "InvalidRegulatedObject"
+    description = "A provided regulated object is invalid."
+  }
+
+  ["duplicatively_regulated_object"] {
+    base = errorCodes["multi_component_data_error"]
+    value = 0x00040405
+    userType = "DuplicativelyRegulatedObject"
+    description = "A regulated object is regulated by multiple sources."
+  }
+
+  ["conflicting_voltage_regulator_u_ref"] {
+    base = errorCodes["multi_component_data_error"]
+    value = 0x00050405
+    userType = "ConflictingVoltageRegulatorURef"
+    description = "Conflicting voltage regulator Uref found."
+  }
+
+  ["unsupported_voltage_regulator_source_combination"] {
+    base = errorCodes["multi_component_data_error"]
+    value = 0x00060405
+    userType = "UnsupportedVoltageRegulatorSourceCombinationError"
+    description = "Cannot regulate nodes with both a source and a voltage regulated load/generator."
+  }
+
+  ["conflicting_angle_measurement_type"] {
+    base = errorCodes["multi_component_data_error"]
+    value = 0x00070405
+    userType = "ConflictingAngleMeasurementType"
+    description = "Different current angle measurement types on the same node are not supported."
+  }
+
+  ["unsupported_regulator_combination"] {
+    base = errorCodes["multi_component_data_error"]
+    value = 0x00080405
+    userType = "UnsupportedRegulatorCombinationError"
+    description =
+      "The combination of voltage regulators and transformer tap regulators is not supported in the same model."
+  }
+
+  ["unsupported_load_gen_type_for_voltage_regulator"] {
+    base = errorCodes["multi_component_data_error"]
+    value = 0x00090405
+    userType = "UnsupportedLoadGenTypeForVoltageRegulator"
+    description = "Unsupported load_gen type for voltage regulators."
+  }
+
+  ["bad_data_enum_value"] {
+    base = errorCodes["data_error"]
+    value = 0x00000505
+    userType = "BadDataEnumValue"
+    description = "An enum data attribute is not valid."
+  }
+
+  ["calculation_error"] {
+    value = 0x00000006
+    userType = "PowerGridCalculationError"
+    description = "Error occurs during the actual calculation."
+  }
+
+  ["sparse_matrix_error"] {
+    base = errorCodes["calculation_error"]
+    value = 0x00000106
+    userType = "SparseMatrixError"
+    description = "Attempting to invert a non-invertible matrix."
+  }
+
+  ["iteration_diverge"] {
+    base = errorCodes["calculation_error"]
+    value = 0x00000206
+    userType = "IterationDiverge"
+    description =
+      "Unable to iteratively converge to an optimum within the set number of iterations and precision."
+  }
+
+  ["not_observable"] {
+    base = errorCodes["calculation_error"]
+    value = 0x00000306
+    userType = "NotObservableError"
+    description = "Attempting to solve a non-observable system."
+  }
+
+  ["max_iteration_reached"] {
+    base = errorCodes["calculation_error"]
+    value = 0x00000406
+    userType = "MaxIterationReached"
+    description = "Maximum number of iterations reached."
+  }
+
+  ["automatic_tap_calculation_error"] {
+    base = errorCodes["calculation_error"]
+    value = 0x00000506
+    userType = "AutomaticTapCalculationError"
+    description =
+      "Automatic tap changer attempts to control the source side for automatic tap changing calculation."
+  }
+
+  ["illegal_operation"] {
+    value = 0x00000007
+    userType = "PowerGridIllegalOperationError"
+    description =
+      "An illegal operation was attempted to the C API, such as accessing a null pointer."
+  }
+
+  ["bad_request"] {
+    value = 0x00000008
+    userType = "PowerGridBadRequest"
+    description =
+      "A bad request was attempted to the C API, such as providing the wrong dataset type."
+  }
+
+  ["experimental_feature"] {
+    base = errorCodes["bad_request"]
+    value = 0x00000108
+    userType = "ExperimentalFeature"
+    description = "An experimental feature was used but experimental features are not enabled."
+  }
+
+  ["invalid_arguments"] {
+    base = errorCodes["bad_request"]
+    value = 0x00000208
+    userType = "InvalidArguments"
+    description = "A (combination of) input arguments is not valid."
+  }
+
+  ["bad_request_enum_value"] {
+    base = errorCodes["invalid_arguments"]
+    value = 0x00010208
+    userType = "BadRequestEnumValue"
+    description = "An enum argument is not valid."
+  }
+
+  ["invalid_calculation_method"] {
+    base = errorCodes["bad_request"]
+    value = 0x00000308
+    userType = "InvalidCalculationMethod"
+    description = "Invalid calculation method provided."
+  }
+
+  ["not_implemented"] {
+    value = 0x00000009
+    userType = "PowerGridNotImplementedError"
+    description = "The functionality is either not supported or not yet implemented."
+  }
+
+  ["internal_error"] {
+    value = 0x0000000A
+    userType = "PowerGridInternalError"
+    description = "There was an internal error."
+  }
+
+  ["unreachable_hit"] {
+    base = errorCodes["internal_error"]
+    value = 0x0000010A
+    userType = "PowerGridUnreachableHitError"
+    description =
+      "Supposedly unreachable code was hit. This is always a bug in PGM. Please file a bug report."
+  }
+
+  ["tap_search_strategy_incompatible"] {
+    base = errorCodes["unreachable_hit"]
+    value = 0x0001010A
+    userType = "TapSearchStrategyIncompatibleError"
+    public = false
+    description =
+      "Search method is incompatible with optimization strategy. This is always a bug in PGM. Please file a bug report."
+  }
+
+  ["bad_internal_enum_value"] {
+    base = errorCodes["unreachable_hit"]
+    value = 0x0002010A
+    userType = "BadInternalEnumValue"
+    public = false
+    description =
+      "Bad internal enum value error encountered. This is always a bug in PGM. Please file a bug report."
+  }
+
+  ["unknown_error"] {
+    value = 0x000000FF
+    userType = "PowerGridUnknownError"
+    description = "An unknown error occurred."
+  }
+}
+
+exceptions {
+  ["BatchCalculationError"] = errorCodes["batch_error"]
+  ["SerializationError"] = errorCodes["serialization_error"]
+  ["DatasetError"] = errorCodes["dataset_error"]
+  ["CalculationError"] = errorCodes["calculation_error"]
+  ["InvalidArguments"] = errorCodes["invalid_arguments"]
+  ["BadRequestEnumValueError"] = errorCodes["bad_request_enum_value"]
+  ["InvalidCalculationMethod"] = errorCodes["invalid_calculation_method"]
+  ["TapSearchStrategyIncompatibleError"] = errorCodes["tap_search_strategy_incompatible"]
+  ["ConflictID"] = errorCodes["conflict_id"]
+  ["IDNotFound"] = errorCodes["id_not_found"]
+  ["Idx2DNotFound"] = errorCodes["id_not_found"]
+  ["IDWrongType"] = errorCodes["id_wrong_type"]
+  ["InvalidMeasuredObject"] = errorCodes["invalid_measured_object"]
+  ["InvalidMeasuredTerminalType"] = errorCodes["invalid_measured_object"]
+  ["InvalidRegulatedObject"] = errorCodes["invalid_regulated_object"]
+  ["DuplicativelyRegulatedObject"] = errorCodes["duplicatively_regulated_object"]
+  ["ConflictVoltage"] = errorCodes["conflict_voltage"]
+  ["InvalidTransformerClock"] = errorCodes["invalid_transformer_clock"]
+  ["InvalidShortCircuitType"] = errorCodes["invalid_short_circuit_phase_or_type"]
+  ["InvalidShortCircuitPhases"] = errorCodes["invalid_short_circuit_phase_or_type"]
+  ["InvalidShortCircuitPhaseOrType"] = errorCodes["invalid_short_circuit_phase_or_type"]
+  ["AutomaticTapCalculationError"] = errorCodes["automatic_tap_calculation_error"]
+  ["BadDataEnumValueError"] = errorCodes["bad_data_enum_value"]
+  ["ConflictingAngleMeasurementType"] = errorCodes["conflicting_angle_measurement_type"]
+  ["ConflictingVoltageRegulatorURef"] = errorCodes["conflicting_voltage_regulator_u_ref"]
+  ["UnsupportedRegulatorCombinationError"] = errorCodes["unsupported_regulator_combination"]
+  ["UnsupportedLoadGenTypeForVoltageRegulator"] =
+    errorCodes["unsupported_load_gen_type_for_voltage_regulator"]
+  ["UnsupportedVoltageRegulatorSourceCombinationError"] =
+    errorCodes["unsupported_voltage_regulator_source_combination"]
+  ["SparseMatrixError"] = errorCodes["sparse_matrix_error"]
+  ["IterationDiverge"] = errorCodes["iteration_diverge"]
+  ["NotObservableError"] = errorCodes["not_observable"]
+  ["MaxIterationReached"] = errorCodes["max_iteration_reached"]
+  ["NotImplementedError"] = errorCodes["not_implemented"]
+  ["ExperimentalFeature"] = errorCodes["experimental_feature"]
+  ["UnreachableHit"] = errorCodes["unreachable_hit"]
+  ["BadInternalEnumValueError"] = errorCodes["bad_internal_enum_value"]
+  ["IllegalOperationError"] = errorCodes["illegal_operation"]
+  ["BadRequest"] = errorCodes["bad_request"]
+}

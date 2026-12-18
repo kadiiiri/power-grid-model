@@ -1,0 +1,313 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+/// Base module of the attribute-class modules (`Input.pkl`, `Output.pkl`, `Update.pkl`): the attribute types.
+///
+/// An attribute-class module `extends` this module and declares one Pkl class per C++ attribute class:
+/// - the class name is the C++ name, `extends` names the base class (it must be declared earlier in the module);
+/// - every property is an attribute, in the order of the generated struct, with its description as doc comment;
+/// - the property type is `Float` (C++ `double`), `Boolean` (C++ `IntS` holding 0 or 1, e.g. a status) or one of the
+///   type aliases below: a `@CppType` alias carries its C++ spelling, a `@CppEnum` alias is an enum of the C++ core;
+///   in the input and update data every attribute but `id` is nullable (`Float?`): null means "not specified";
+/// - a C++ class that is templated on the symmetry (`symmetric_t` / `asymmetric_t`) is declared twice, as a
+///   `@Symmetric` and an `@Asymmetric` variant (see `Annotations.pkl`).
+///
+/// The annotations are in `Annotations.pkl`. This module and the attribute-class modules are also the input of Pkl's
+/// own Java generator (`code_gen.py --native java`), which is why the types are shaped as they are.
+open module AttributeClasses
+
+import "Annotations.pkl"
+
+/// ID of a component.
+@Annotations.CppType { name = "ID" }
+typealias ID = Int32
+
+/// Small integer, e.g. a tap position. A status (0 or 1) is a `Boolean`.
+@Annotations.CppType { name = "IntS" }
+typealias IntS = Int8
+
+/// One double per phase.
+class ThreePhase {
+  /// Phase a.
+  a: Float
+
+  /// Phase b.
+  b: Float
+
+  /// Phase c.
+  c: Float
+}
+
+/// One double in symmetric calculations. Only allowed in `@Symmetric` classes, where the `@Asymmetric` variant has
+/// an `AsymRealValue` instead.
+@Annotations.CppType { name = "RealValue<sym>" }
+typealias RealValue = Float
+
+/// Three doubles, one per phase.
+@Annotations.CppType { name = "RealValue<asymmetric_t>" }
+typealias AsymRealValue = ThreePhase
+
+// Enumerations of the C++ core, in the order of the generated code.
+
+/// Load and generator types.
+@Annotations.CppEnum {
+  values {
+    ["const_power"] {
+      value = 0
+      description = "Constant power."
+    }
+    ["const_impedance"] {
+      value = 1
+      description = "Constant impedance."
+    }
+    ["const_current"] {
+      value = 2
+      description = "Constant current."
+    }
+  }
+}
+typealias LoadGenType = "const_power" | "const_impedance" | "const_current"
+
+/// Transformer winding types.
+@Annotations.CppEnum {
+  values {
+    ["wye"] {
+      value = 0
+      description =
+        "Star connection without an explicit neutral reference. This winding does not provide a connection to neutral/ground."
+    }
+    ["wye_n"] {
+      value = 1
+      description =
+        "Star connection with an explicit neutral reference. This winding provides a connection to neutral/ground."
+    }
+    ["delta"] {
+      value = 2
+      description =
+        "Delta connection. This winding does not provide a connection to neutral/ground."
+    }
+    ["zigzag"] {
+      value = 3
+      description =
+        "Zigzag/interconnected connection. This winding does not provide a connection to neutral/ground."
+    }
+    ["zigzag_n"] {
+      value = 4
+      description =
+        "Zigzag/interconnected connection with neutral. This winding provides a reference to neutral/ground."
+    }
+  }
+}
+typealias WindingType = "wye" | "wye_n" | "delta" | "zigzag" | "zigzag_n"
+
+/// Branch sides.
+@Annotations.CppEnum {
+  values {
+    ["from_side"] {
+      value = 0
+      description = "The from side."
+    }
+    ["to_side"] {
+      value = 1
+      description = "The to side."
+    }
+  }
+}
+typealias BranchSide = "from_side" | "to_side"
+
+/// Three-winding branch sides.
+@Annotations.CppEnum {
+  values {
+    ["side_1"] {
+      value = 0
+      description = "Side 1."
+    }
+    ["side_2"] {
+      value = 1
+      description = "Side 2."
+    }
+    ["side_3"] {
+      value = 2
+      description = "Side 3."
+    }
+  }
+}
+typealias Branch3Side = "side_1" | "side_2" | "side_3"
+
+/// The side of a (three-winding) transformer that a regulator controls.
+@Annotations.CppEnum {
+  values {
+    ["from_side"] {
+      value = 0
+      description = "The from side of a transformer."
+    }
+    ["to_side"] {
+      value = 1
+      description = "The to side of a transformer."
+    }
+    ["side_1"] {
+      value = 0
+      description = "Side 1 of a three-winding transformer."
+    }
+    ["side_2"] {
+      value = 1
+      description = "Side 2 of a three-winding transformer."
+    }
+    ["side_3"] {
+      value = 2
+      description = "Side 3 of a three-winding transformer."
+    }
+  }
+}
+typealias ControlSide = "from_side" | "to_side" | "side_1" | "side_2" | "side_3"
+
+/// The type of asset measured by a (power) sensor.
+@Annotations.CppEnum {
+  values {
+    ["branch_from"] {
+      value = 0
+      description = "Measuring the from-terminal between a branch (except link) and a node."
+    }
+    ["branch_to"] {
+      value = 1
+      description = "Measuring the to-terminal between a branch (except link) and a node."
+    }
+    ["source"] {
+      value = 2
+      description = "Measuring the terminal between a source and a node."
+    }
+    ["shunt"] {
+      value = 3
+      description = "Measuring the terminal between a shunt and a node."
+    }
+    ["load"] {
+      value = 4
+      description = "Measuring the terminal between a load and a node."
+    }
+    ["generator"] {
+      value = 5
+      description = "Measuring the terminal between a generator and a node."
+    }
+    ["branch3_1"] {
+      value = 6
+      description = "Measuring the terminal-1 between a branch3 and a node."
+    }
+    ["branch3_2"] {
+      value = 7
+      description = "Measuring the terminal-2 between a branch3 and a node."
+    }
+    ["branch3_3"] {
+      value = 8
+      description = "Measuring the terminal-3 between a branch3 and a node."
+    }
+    ["node"] {
+      value = 9
+      description = "Measuring the total power injection into a node."
+      deprecated =
+        "MeasuredTerminalType.node is deprecated and will be removed in a future release."
+    }
+  }
+}
+typealias MeasuredTerminalType =
+  "branch_from"
+    | "branch_to"
+    | "source"
+    | "shunt"
+    | "load"
+    | "generator"
+    | "branch3_1"
+    | "branch3_2"
+    | "branch3_3"
+    | "node"
+
+/// The type of fault represented by a fault component.
+@Annotations.CppEnum {
+  values {
+    ["three_phase"] {
+      value = 0
+      description = "Three-phase fault."
+    }
+    ["single_phase_to_ground"] {
+      value = 1
+      description = "Single-phase-to-ground fault."
+    }
+    ["two_phase"] {
+      value = 2
+      description = "Two-phase fault."
+    }
+    ["two_phase_to_ground"] {
+      value = 3
+      description = "Two-phase-to-ground fault."
+    }
+    ["nan"] {
+      value = Annotations.naIntS
+      description =
+        "Unspecified fault type. Needs to be overloaded at the latest in the update data."
+    }
+  }
+}
+typealias FaultType =
+  "three_phase" | "single_phase_to_ground" | "two_phase" | "two_phase_to_ground" | "nan"
+
+/// The faulty phase(s) affected by the provided fault type.
+@Annotations.CppEnum {
+  values {
+    ["abc"] {
+      value = 0
+      description = "All phases are faulty in a three-phase fault."
+    }
+    ["a"] {
+      value = 1
+      description = "The first phase is faulty in a single-phase-to-ground fault."
+    }
+    ["b"] {
+      value = 2
+      description = "The second phase is faulty in a single-phase-to-ground fault."
+    }
+    ["c"] {
+      value = 3
+      description = "The third phase is faulty in a single-phase-to-ground fault."
+    }
+    ["ab"] {
+      value = 4
+      description =
+        "The first and second phase are faulty in a two-phase or two-phase-to-ground fault."
+    }
+    ["ac"] {
+      value = 5
+      description =
+        "The first and third phase are faulty in a two-phase or two-phase-to-ground fault."
+    }
+    ["bc"] {
+      value = 6
+      description =
+        "The second and third phase are faulty in a two-phase or two-phase-to-ground fault."
+    }
+    ["default_value"] {
+      value = -1
+      description = "Use the default fault phase. Depends on the fault type."
+    }
+    ["nan"] {
+      value = Annotations.naIntS
+      description =
+        "Unspecified fault phase. Needs to be overloaded at the latest in the update data."
+    }
+  }
+}
+typealias FaultPhase = "abc" | "a" | "b" | "c" | "ab" | "ac" | "bc" | "default_value" | "nan"
+
+/// The type of the angle measurement for current sensors.
+@Annotations.CppEnum {
+  values {
+    ["local_angle"] {
+      value = 0
+      description = "The angle is relative to the local voltage angle."
+    }
+    ["global_angle"] {
+      value = 1
+      description = "The angle is relative to the global voltage angle."
+    }
+  }
+}
+typealias AngleMeasurementType = "local_angle" | "global_angle"

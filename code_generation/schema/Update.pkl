@@ -1,0 +1,244 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+/// Attribute classes of the update dataset: the data that can change between scenarios of a batch.
+extends "AttributeClasses.pkl"
+
+import "Annotations.pkl"
+
+open class BaseUpdate {
+  /// ID of the object
+  id: ID
+}
+
+open class BranchUpdate extends BaseUpdate {
+  /// whether the branch is connected at each side
+  from_status: Boolean?
+
+  /// whether the branch is connected at each side
+  to_status: Boolean?
+}
+
+open class Branch3Update extends BaseUpdate {
+  /// whether the branch is connected at each side
+  status_1: Boolean?
+
+  /// whether the branch is connected at each side
+  status_2: Boolean?
+
+  /// whether the branch is connected at each side
+  status_3: Boolean?
+}
+
+open class ApplianceUpdate extends BaseUpdate {
+  /// whether the appliance is connected
+  status: Boolean?
+}
+
+class TransformerUpdate extends BranchUpdate {
+  /// tap changer parameters
+  tap_pos: IntS?
+}
+
+class ThreeWindingTransformerUpdate extends Branch3Update {
+  /// tap changer parameters
+  tap_pos: IntS?
+}
+
+/// The symmetric variant of `LoadGenUpdate`.
+@Annotations.Symmetric { template = "LoadGenUpdate" }
+class SymLoadGenUpdate extends ApplianceUpdate {
+  /// specified active/reactive power
+  p_specified: RealValue?
+
+  /// specified active/reactive power
+  q_specified: RealValue?
+}
+
+/// The asymmetric variant of `LoadGenUpdate`.
+@Annotations.Asymmetric { template = "LoadGenUpdate" }
+class AsymLoadGenUpdate extends ApplianceUpdate {
+  /// specified active/reactive power
+  p_specified: AsymRealValue?
+
+  /// specified active/reactive power
+  q_specified: AsymRealValue?
+}
+
+class SourceUpdate extends ApplianceUpdate {
+  /// reference voltage
+  u_ref: Float?
+
+  /// reference voltage
+  u_ref_angle: Float?
+
+  /// short circuit capacity
+  sk: Float?
+
+  /// short circuit capacity
+  rx_ratio: Float?
+
+  /// short circuit capacity
+  z01_ratio: Float?
+}
+
+class ShuntUpdate extends ApplianceUpdate {
+  /// positive sequence admittance
+  g1: Float?
+
+  /// positive sequence admittance
+  b1: Float?
+
+  /// zero sequence admittance
+  g0: Float?
+
+  /// zero sequence admittance
+  b0: Float?
+}
+
+/// The symmetric variant of `VoltageSensorUpdate`.
+@Annotations.Symmetric { template = "VoltageSensorUpdate" }
+class SymVoltageSensorUpdate extends BaseUpdate {
+  /// sigma of error margin of voltage measurement
+  u_sigma: Float?
+
+  /// measured voltage magnitude and angle
+  u_measured: RealValue?
+
+  /// measured voltage magnitude and angle
+  u_angle_measured: RealValue?
+}
+
+/// The asymmetric variant of `VoltageSensorUpdate`.
+@Annotations.Asymmetric { template = "VoltageSensorUpdate" }
+class AsymVoltageSensorUpdate extends BaseUpdate {
+  /// sigma of error margin of voltage measurement
+  u_sigma: Float?
+
+  /// measured voltage magnitude and angle
+  u_measured: AsymRealValue?
+
+  /// measured voltage magnitude and angle
+  u_angle_measured: AsymRealValue?
+}
+
+/// The symmetric variant of `PowerSensorUpdate`.
+@Annotations.Symmetric { template = "PowerSensorUpdate" }
+class SymPowerSensorUpdate extends BaseUpdate {
+  /// sigma of error margin of power measurement
+  power_sigma: Float?
+
+  /// measured active/reactive power
+  p_measured: RealValue?
+
+  /// measured active/reactive power
+  q_measured: RealValue?
+
+  /// sigma of error margin of active/reactive power measurement
+  p_sigma: RealValue?
+
+  /// sigma of error margin of active/reactive power measurement
+  q_sigma: RealValue?
+}
+
+/// The asymmetric variant of `PowerSensorUpdate`.
+@Annotations.Asymmetric { template = "PowerSensorUpdate" }
+class AsymPowerSensorUpdate extends BaseUpdate {
+  /// sigma of error margin of power measurement
+  power_sigma: Float?
+
+  /// measured active/reactive power
+  p_measured: AsymRealValue?
+
+  /// measured active/reactive power
+  q_measured: AsymRealValue?
+
+  /// sigma of error margin of active/reactive power measurement
+  p_sigma: AsymRealValue?
+
+  /// sigma of error margin of active/reactive power measurement
+  q_sigma: AsymRealValue?
+}
+
+class FaultUpdate extends BaseUpdate {
+  /// whether the fault is connected
+  status: Boolean?
+
+  /// type of the fault
+  fault_type: FaultType?
+
+  /// phase(s) of the fault
+  fault_phase: FaultPhase?
+
+  /// ID of the faulted object
+  fault_object: ID?
+
+  /// short circuit impedance
+  r_f: Float?
+
+  /// short circuit impedance
+  x_f: Float?
+}
+
+open class RegulatorUpdate extends BaseUpdate {
+  /// regulator enables
+  status: Boolean?
+}
+
+class TransformerTapRegulatorUpdate extends RegulatorUpdate {
+  /// voltage setpoint
+  u_set: Float?
+
+  /// voltage bandwidth
+  u_band: Float?
+
+  /// line drop compensation resistance
+  line_drop_compensation_r: Float?
+
+  /// line drop compensation reactance
+  line_drop_compensation_x: Float?
+}
+
+class VoltageRegulatorUpdate extends RegulatorUpdate {
+  /// reference voltage
+  u_ref: Float?
+
+  /// reactive power limits
+  q_min: Float?
+
+  /// reactive power limits
+  q_max: Float?
+}
+
+/// The symmetric variant of `CurrentSensorUpdate`.
+@Annotations.Symmetric { template = "CurrentSensorUpdate" }
+class SymCurrentSensorUpdate extends BaseUpdate {
+  /// sigma of error margin of current (angle) measurement
+  i_sigma: Float?
+
+  /// sigma of error margin of current (angle) measurement
+  i_angle_sigma: Float?
+
+  /// measured current and current angle
+  i_measured: RealValue?
+
+  /// measured current and current angle
+  i_angle_measured: RealValue?
+}
+
+/// The asymmetric variant of `CurrentSensorUpdate`.
+@Annotations.Asymmetric { template = "CurrentSensorUpdate" }
+class AsymCurrentSensorUpdate extends BaseUpdate {
+  /// sigma of error margin of current (angle) measurement
+  i_sigma: Float?
+
+  /// sigma of error margin of current (angle) measurement
+  i_angle_sigma: Float?
+
+  /// measured current and current angle
+  i_measured: AsymRealValue?
+
+  /// measured current and current angle
+  i_angle_measured: AsymRealValue?
+}
