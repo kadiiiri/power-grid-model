@@ -5,8 +5,8 @@
 """Frontend for the FlatBuffers schema in schema/ (see README.md for its conventions).
 
 flatc compiles the schema to a binary schema (.bfbs). That is itself a FlatBuffer of FlatBuffers' reflection schema
-(reflection.fbs), which this module reads with the FlatBuffers Python runtime. The binary schema sorts tables, fields
-and enum values, so the declaration order is recovered from field ids, enum values and union members.
+(reflection.fbs), which this module reads with the FlatBuffers Python runtime. The binary schema sorts tables, fields,
+enums and enum values, so the declaration order is recovered from field ids, enum values and union members.
 """
 
 import os
@@ -25,6 +25,8 @@ from meta_data import (
     AttributeClass,
     DatasetMapData,
     DatasetMetaData,
+    EnumData,
+    EnumValueData,
     ErrorCodeData,
     ErrorCodeMetaData,
     ExceptionMappingData,
@@ -72,6 +74,7 @@ def _compile_schema() -> bytes:
 # fields, so they are stable across FlatBuffers versions.
 
 # reflection.BaseType
+_BOOL = 2
 _BYTE = 3
 _INT = 7
 _DOUBLE = 12
@@ -205,6 +208,7 @@ class _Enum:
     is_union: bool
     underlying_type: _Type
     attributes: dict[str, str]
+    documentation: str
 
     @classmethod
     def read(cls, table: _Table) -> "_Enum":
@@ -214,7 +218,12 @@ class _Enum:
             is_union=bool(table.scalar(2, number_types.BoolFlags, 0)),
             underlying_type=_Type.read(table.table(3)),
             attributes=table.attributes(4),
+            documentation=table.documentation(5),
         )
+
+    @property
+    def short_name(self) -> str:
+        return self.name.rpartition(".")[2]
 
 
 @dataclass(frozen=True)
@@ -259,22 +268,34 @@ def _description(documentation: str, what: str) -> str:
     return documentation
 
 
-def _attribute(field: _Field, class_name: str) -> Attribute:
+def _attribute(field: _Field, class_name: str, schema: _Schema) -> Attribute:
     what = f"Attribute '{class_name}.{field.name}'"
     if field.deprecated:
         raise ValueError(f"{what}: FlatBuffers' (deprecated) removes the field from the generated code; do not use it")
     cpp_type = field.attributes.get("pgm_cpp_type")
     field_type = field.type
+    boolean = False
     if field_type.base_type == _VECTOR and field_type.element == _DOUBLE:
         if cpp_type is None or not cpp_type.startswith("RealValue<"):
             raise ValueError(f'{what}: [float64] needs (pgm_cpp_type: "RealValue<...>")')
+    elif field_type.base_type == _BYTE and field_type.index >= 0:  # an enum: the C++ type is the enum itself
+        enum = schema.enums[field_type.index]
+        if cpp_type is not None or "pgm_extends" in enum.attributes:
+            raise ValueError(f"{what}: use the enum without (pgm_cpp_type), and not an enum with (pgm_extends)")
+        cpp_type = enum.short_name
+    elif field_type.base_type == _BOOL and cpp_type is None:  # an IntS that holds 0 or 1
+        cpp_type, boolean = "IntS", True
     elif field_type.base_type == _BYTE:
-        cpp_type = cpp_type or _DEFAULT_CPP_TYPES[_BYTE]  # int8 is IntS or one of the int8 enums of the C++ core
+        cpp_type = cpp_type or _DEFAULT_CPP_TYPES[_BYTE]  # IntS, or an enum split over several FlatBuffers enums
     elif field_type.base_type in _DEFAULT_CPP_TYPES and cpp_type is None:
         cpp_type = _DEFAULT_CPP_TYPES[field_type.base_type]
     else:
-        raise ValueError(f"{what}: unsupported type; use float64, int32, int8 or [float64], see pgm_attributes.fbs")
-    return Attribute(data_type=cpp_type, names=field.name, description=_description(field.documentation, what))
+        raise ValueError(
+            f"{what}: unsupported type; use float64, int32, int8, bool, an enum or [float64], see pgm_attributes.fbs"
+        )
+    return Attribute(
+        data_type=cpp_type, names=field.name, description=_description(field.documentation, what), boolean=boolean
+    )
 
 
 def _attribute_datasets(schema: _Schema) -> list[DatasetMetaData]:
@@ -297,7 +318,7 @@ def _attribute_datasets(schema: _Schema) -> list[DatasetMetaData]:
                 classes=[
                     AttributeClass(
                         name=obj.short_name,
-                        attributes=[_attribute(field, obj.short_name) for field in obj.fields],
+                        attributes=[_attribute(field, obj.short_name, schema) for field in obj.fields],
                         base=obj.attributes.get("pgm_base"),
                         is_template="pgm_template" in obj.attributes,
                     )
@@ -333,6 +354,53 @@ def _dataset_maps(schema: _Schema) -> AllDatasetMapData:
             )
         )
     return AllDatasetMapData(all_datasets=datasets)
+
+
+def _enum_values(enum: _Enum) -> list[EnumValueData]:
+    # the binary schema sorts the values; they are declared with the non-negative values in ascending order, followed
+    # by the negative (special) values in descending order, e.g. 0, 1, 2, -1 (default), -128 (not available)
+    return [
+        EnumValueData(
+            name=value.name,
+            value=value.value,
+            description=_description(value.documentation, f"Enum value '{enum.short_name}.{value.name}'"),
+            deprecated=value.attributes.get("pgm_deprecated"),
+        )
+        for value in sorted(enum.values, key=lambda value: (value.value < 0, abs(value.value)))
+    ]
+
+
+def _enums(schema: _Schema) -> list[EnumData]:
+    """The int8 enums (the enums of the C++ core) in the order of the fields of table Enums.
+
+    An enum with (pgm_extends: "X") is not listed there: its members are appended to those of enum X, in the order of
+    the names of the extending enums.
+    """
+    int8_enums = [enum for enum in schema.enums if not enum.is_union and enum.underlying_type.base_type == _BYTE]
+    listed = []
+    for field in schema.object(f"{NAMESPACE}.Enums").fields:
+        if field.type.base_type != _BYTE or field.type.index < 0:
+            raise ValueError(f"Enums.{field.name} must have an int8 enum as its type")
+        listed.append(schema.enums[field.type.index])
+    by_name = {enum.short_name: enum for enum in listed}
+    extensions: dict[str, list[_Enum]] = {name: [] for name in by_name}
+    for enum in int8_enums:
+        if "pgm_extends" in enum.attributes:
+            if enum.attributes["pgm_extends"] not in by_name:
+                raise ValueError(f"{enum.name} extends '{enum.attributes['pgm_extends']}', which is not in table Enums")
+            extensions[enum.attributes["pgm_extends"]].append(enum)
+        elif enum not in listed:
+            raise ValueError(f"{enum.name} is not listed in table Enums")
+    if len(by_name) != len(listed) or any("pgm_extends" in enum.attributes for enum in listed):
+        raise ValueError("Table Enums must list every enum once, and no enum with (pgm_extends)")
+    return [
+        EnumData(
+            name=enum.short_name,
+            description=_description(enum.documentation, f"Enum '{enum.short_name}'"),
+            values=[value for part in [enum, *extensions[enum.short_name]] for value in _enum_values(part)],
+        )
+        for enum in listed
+    ]
 
 
 def _error_codes(schema: _Schema) -> ErrorCodeMetaData:
@@ -394,6 +462,7 @@ def load() -> SchemaModel:
         attribute_datasets=_attribute_datasets(schema),
         dataset_maps=_dataset_maps(schema),
         error_codes=_error_codes(schema),
+        enums=_enums(schema),
         source_files=[str(file) for file in sorted(SCHEMA_DIR.glob("*.fbs"))],
     )
 

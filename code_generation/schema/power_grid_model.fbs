@@ -5,6 +5,7 @@
 // The power-grid-model schema: the source of truth of the code generation. See code_generation/README.md.
 
 include "dataset_definitions.fbs";
+include "enums.fbs";
 include "error_codes.fbs";
 
 // Only for the native code generators of flatc (code_gen.py --native): a DatasetDefinitions buffer holds data of all

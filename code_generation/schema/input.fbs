@@ -5,9 +5,11 @@
 // Attribute classes of the input dataset: one table per class, listing only the attributes of the class itself.
 // - (pgm_base: "X"): derives from attribute class X. (pgm_template): templated on the symmetry.
 // - Each field is an attribute; its /// comment is its description. Its C++ type follows from the FlatBuffers type
-//   or from (pgm_cpp_type), see pgm_attributes.fbs.
+//   or from (pgm_cpp_type), see pgm_attributes.fbs. An enum of the C++ core is the enum of enums.fbs; an IntS that
+//   holds 0 or 1 (e.g. a status) is a bool.
 // - union AttributeClass at the end orders the classes. Every table of this namespace must be listed there.
 
+include "enums.fbs";
 include "pgm_attributes.fbs";
 
 namespace power_grid_model.input;
@@ -28,9 +30,9 @@ table BranchInput (pgm_base: "BaseInput") {
   /// node IDs to which this branch is connected at both sides
   to_node: int32;
   /// whether the branch is connected at each side
-  from_status: int8;
+  from_status: bool;
   /// whether the branch is connected at each side
-  to_status: int8;
+  to_status: bool;
 }
 
 table Branch3Input (pgm_base: "BaseInput") {
@@ -41,11 +43,11 @@ table Branch3Input (pgm_base: "BaseInput") {
   /// node IDs to which this branch3 is connected at three sides
   node_3: int32;
   /// whether the branch is connected at each side
-  status_1: int8;
+  status_1: bool;
   /// whether the branch is connected at each side
-  status_2: int8;
+  status_2: bool;
   /// whether the branch is connected at each side
-  status_3: int8;
+  status_3: bool;
 }
 
 table SensorInput (pgm_base: "BaseInput") {
@@ -57,7 +59,7 @@ table ApplianceInput (pgm_base: "BaseInput") {
   /// node ID to which this appliance is connected
   node: int32;
   /// whether the appliance is connected
-  status: int8;
+  status: bool;
 }
 
 table LineInput (pgm_base: "BranchInput") {
@@ -181,13 +183,13 @@ table TransformerInput (pgm_base: "BranchInput") {
   /// short circuit and open testing parameters
   p0_zero_sequence: float64;
   /// winding type at each side
-  winding_from: int8 (pgm_cpp_type: "WindingType");
+  winding_from: WindingType;
   /// winding type at each side
-  winding_to: int8 (pgm_cpp_type: "WindingType");
+  winding_to: WindingType;
   /// clock number
   clock: int8;
   /// side of tap changer
-  tap_side: int8 (pgm_cpp_type: "BranchSide");
+  tap_side: BranchSide;
   /// tap changer parameters
   tap_pos: int8;
   /// tap changer parameters
@@ -246,17 +248,17 @@ table ThreeWindingTransformerInput (pgm_base: "Branch3Input") {
   /// short circuit and open testing parameters
   p0: float64;
   /// winding type at each side
-  winding_1: int8 (pgm_cpp_type: "WindingType");
+  winding_1: WindingType;
   /// winding type at each side
-  winding_2: int8 (pgm_cpp_type: "WindingType");
+  winding_2: WindingType;
   /// winding type at each side
-  winding_3: int8 (pgm_cpp_type: "WindingType");
+  winding_3: WindingType;
   /// clock numbers
   clock_12: int8;
   /// clock numbers
   clock_13: int8;
   /// side of tap changer
-  tap_side: int8 (pgm_cpp_type: "Branch3Side");
+  tap_side: Branch3Side;
   /// tap changer parameters
   tap_pos: int8;
   /// tap changer parameters
@@ -307,7 +309,7 @@ table ThreeWindingTransformerInput (pgm_base: "Branch3Input") {
 
 table GenericLoadGenInput (pgm_base: "ApplianceInput") {
   /// type of the load_gen
-  type: int8 (pgm_cpp_type: "LoadGenType");
+  type: LoadGenType;
 }
 
 table LoadGenInput (pgm_base: "GenericLoadGenInput", pgm_template) {
@@ -355,7 +357,7 @@ table VoltageSensorInput (pgm_base: "GenericVoltageSensorInput", pgm_template) {
 
 table GenericPowerSensorInput (pgm_base: "SensorInput") {
   /// type of measured terminal
-  measured_terminal_type: int8 (pgm_cpp_type: "MeasuredTerminalType");
+  measured_terminal_type: MeasuredTerminalType;
   /// sigma of error margin of apparent power measurement
   power_sigma: float64;
 }
@@ -373,11 +375,11 @@ table PowerSensorInput (pgm_base: "GenericPowerSensorInput", pgm_template) {
 
 table FaultInput (pgm_base: "BaseInput") {
   /// whether the appliance is connected
-  status: int8;
+  status: bool;
   /// type of the fault
-  fault_type: int8 (pgm_cpp_type: "FaultType");
+  fault_type: FaultType;
   /// phase(s) of the fault
-  fault_phase: int8 (pgm_cpp_type: "FaultPhase");
+  fault_phase: FaultPhase;
   /// ID of the faulty object
   fault_object: int32;
   /// short circuit impedance
@@ -390,11 +392,12 @@ table RegulatorInput (pgm_base: "BaseInput") {
   /// ID of the regulated object
   regulated_object: int32;
   /// regulator enabled
-  status: int8;
+  status: bool;
 }
 
 table TransformerTapRegulatorInput (pgm_base: "RegulatorInput") {
   /// control side of the (three winding) transformer
+  // int8: the FlatBuffers enum ControlSide lacks the members of ControlSideBranch3, see enums.fbs
   control_side: int8 (pgm_cpp_type: "ControlSide");
   /// voltage setpoint
   u_set: float64;
@@ -417,9 +420,9 @@ table VoltageRegulatorInput (pgm_base: "RegulatorInput") {
 
 table GenericCurrentSensorInput (pgm_base: "SensorInput") {
   /// type of measured terminal
-  measured_terminal_type: int8 (pgm_cpp_type: "MeasuredTerminalType");
+  measured_terminal_type: MeasuredTerminalType;
   /// type of angle measurement
-  angle_measurement_type: int8 (pgm_cpp_type: "AngleMeasurementType");
+  angle_measurement_type: AngleMeasurementType;
   /// sigma of error margin of current (angle) measurement
   i_sigma: float64;
   /// sigma of error margin of current (angle) measurement

@@ -61,10 +61,20 @@ binary schema (FlatBuffers' reflection format) with the `flatbuffers` Python pac
 * **Attribute classes** (`input.fbs`, `update.fbs`, `output.fbs`; namespace `power_grid_model.<dataset>`): one table
   per class with only its own attributes; `(pgm_base: "BaseInput")` names the base class and `(pgm_template)` marks a
   class templated on the symmetry. A field is an attribute and its `///` comment its description. The C++ type follows
-  from the FlatBuffers type (`float64` -> `double`, `int32` -> `ID`, `int8` -> `IntS`) or from `(pgm_cpp_type: ...)`,
-  which `[float64]` (`RealValue<sym>`, `RealValue<asymmetric_t>`) and the `int8` enums of the C++ core
-  (`LoadGenType`, ...) need. The union `AttributeClass` at the end of each file lists the classes in the order in which
-  they are generated; every table of the namespace must be in it.
+  from the FlatBuffers type (`float64` -> `double`, `int32` -> `ID`, `int8` -> `IntS`, `bool` -> `IntS` marked as a
+  boolean, an enum of `enums.fbs` -> that enum, e.g. `type: LoadGenType;`) or from `(pgm_cpp_type: ...)`, which
+  `[float64]` (`RealValue<sym>`, `RealValue<asymmetric_t>`) needs, and `ControlSide` (see below). Use `bool` for an
+  `IntS` that holds 0 or 1 (`status`, `energized`); only flatc's own code (`--native`) is affected by a `bool` not
+  holding `-128` (not available). The union `AttributeClass` at the end of each file lists the
+  classes in the order in which they are generated; every table of the namespace must be in it.
+* **Enums** (`enums.fbs`, namespace `power_grid_model`): the enums of the C++ core that attributes use, as
+  `enum X : int8`. A value has the name of the public (Python) API and the value of the C++ core (`-128` is "not
+  available"), its `///` comment is its description and `(pgm_deprecated: "...")` its deprecation message. The table
+  `Enums` lists the enums in the order in which they are generated. FlatBuffers sorts enum values, so the values are
+  generated in a fixed order: the non-negative values ascending, then the negative ones descending (`0, ..., 6, -1,
+  -128`). A FlatBuffers enum cannot give two members the same value; such members go into a second enum with
+  `(pgm_extends: "X")`, whose members are appended to those of `X`. `ControlSide` is the only case
+  (`ControlSideBranch3` holds `side_1` = 0, ...), so `control_side` is an `int8 (pgm_cpp_type: "ControlSide")`.
 * **Datasets** (`dataset_definitions.fbs`): the fields of table `DatasetDefinitions` are the datasets, the fields of a
   dataset table (e.g. `node: [input.NodeInput];`) its components. `(pgm_template)` on a dataset table means it has a
   `sym_` and an `asym_` variant; `(pgm_deprecated)` marks a deprecated component. Do not use FlatBuffers' own
@@ -75,16 +85,16 @@ binary schema (FlatBuffers' reflection format) with the `flatbuffers` Python pac
   `(pgm_private)` hides an error code from the C++ API. `enum CoreException` maps the exceptions of the C++ core to
   error codes, in the order in which they are generated.
 
-FlatBuffers itself sorts tables, fields and enum values in its binary schema. The frontend therefore takes the order of
-fields from their ids (declaration order), of attribute classes from the union members, and of exceptions from the
-(implicit) enum values. To add a component, an attribute or an error code, edit the `.fbs` files and run
-`code_gen.py`.
+FlatBuffers itself sorts tables, fields, enums and enum values in its binary schema. The frontend therefore takes the
+order of fields from their ids (declaration order), of attribute classes from the union members, of enums from the
+fields of table `Enums`, and of exceptions from the (implicit) enum values. To add a component, an attribute, an enum or
+an error code, edit the `.fbs` files and run `code_gen.py`.
 
 ### Native generation
 
 `--native` runs flatc's own generators (`cpp`, `csharp`, `dart`, `go`, `java`, `jsonschema`, `kotlin`, `php`,
 `python`, `rust`, `swift`, `ts`). They produce FlatBuffers readers and builders for the tables and plain enums for
-`ErrorCode`; they know nothing of the `pgm_*` attributes (e.g. a table lacks the attributes of its base class).
+`ErrorCode` and the enums of the attributes; they know nothing of the `pgm_*` attributes (e.g. a table lacks the attributes of its base class).
 power-grid-model does not use them.
 
 ## Targets

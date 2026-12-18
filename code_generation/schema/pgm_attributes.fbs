@@ -13,14 +13,22 @@ attribute "pgm_base";
 // an asym_ variant.
 attribute "pgm_template";
 // The C++ type of an attribute, if it is not the default for its FlatBuffers type:
-// float64 -> double, int32 -> ID, int8 -> IntS. Required for [float64] (RealValue<...>) and for the int8 enums of the
-// C++ core, e.g. LoadGenType.
+// float64 -> double, int32 -> ID, int8 -> IntS, bool -> IntS (0 or 1), an enum of enums.fbs -> that enum.
+// Required for [float64] (RealValue<...>), and for an int8 that holds an enum that is split over several FlatBuffers
+// enums (see pgm_extends), i.e. ControlSide.
 attribute "pgm_cpp_type";
 
-// Datasets (tables in dataset_definitions.fbs)
+// Datasets (tables in dataset_definitions.fbs) and enum values (enums.fbs)
 
 // The component is deprecated in this dataset. (FlatBuffers' own `deprecated` would remove the field from the code.)
+// On a value of an enum of enums.fbs: the value is deprecated, with this deprecation message.
 attribute "pgm_deprecated";
+
+// Enums (enums.fbs)
+
+// The members of this enum are appended to those of the named enum. A FlatBuffers enum cannot have two members with
+// the same value, but an enum of the C++ core can (e.g. ControlSide).
+attribute "pgm_extends";
 
 // Error codes (error_codes.fbs)
 

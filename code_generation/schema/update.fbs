@@ -5,9 +5,11 @@
 // Attribute classes of the update dataset: one table per class, listing only the attributes of the class itself.
 // - (pgm_base: "X"): derives from attribute class X. (pgm_template): templated on the symmetry.
 // - Each field is an attribute; its /// comment is its description. Its C++ type follows from the FlatBuffers type
-//   or from (pgm_cpp_type), see pgm_attributes.fbs.
+//   or from (pgm_cpp_type), see pgm_attributes.fbs. An enum of the C++ core is the enum of enums.fbs; an IntS that
+//   holds 0 or 1 (e.g. a status) is a bool.
 // - union AttributeClass at the end orders the classes. Every table of this namespace must be listed there.
 
+include "enums.fbs";
 include "pgm_attributes.fbs";
 
 namespace power_grid_model.update;
@@ -19,23 +21,23 @@ table BaseUpdate {
 
 table BranchUpdate (pgm_base: "BaseUpdate") {
   /// whether the branch is connected at each side
-  from_status: int8;
+  from_status: bool;
   /// whether the branch is connected at each side
-  to_status: int8;
+  to_status: bool;
 }
 
 table Branch3Update (pgm_base: "BaseUpdate") {
   /// whether the branch is connected at each side
-  status_1: int8;
+  status_1: bool;
   /// whether the branch is connected at each side
-  status_2: int8;
+  status_2: bool;
   /// whether the branch is connected at each side
-  status_3: int8;
+  status_3: bool;
 }
 
 table ApplianceUpdate (pgm_base: "BaseUpdate") {
   /// whether the appliance is connected
-  status: int8;
+  status: bool;
 }
 
 table TransformerUpdate (pgm_base: "BranchUpdate") {
@@ -103,11 +105,11 @@ table PowerSensorUpdate (pgm_base: "BaseUpdate", pgm_template) {
 
 table FaultUpdate (pgm_base: "BaseUpdate") {
   /// whether the fault is connected
-  status: int8;
+  status: bool;
   /// type of the fault
-  fault_type: int8 (pgm_cpp_type: "FaultType");
+  fault_type: FaultType;
   /// phase(s) of the fault
-  fault_phase: int8 (pgm_cpp_type: "FaultPhase");
+  fault_phase: FaultPhase;
   /// ID of the faulted object
   fault_object: int32;
   /// short circuit impedance
@@ -118,7 +120,7 @@ table FaultUpdate (pgm_base: "BaseUpdate") {
 
 table RegulatorUpdate (pgm_base: "BaseUpdate") {
   /// regulator enables
-  status: int8;
+  status: bool;
 }
 
 table TransformerTapRegulatorUpdate (pgm_base: "RegulatorUpdate") {

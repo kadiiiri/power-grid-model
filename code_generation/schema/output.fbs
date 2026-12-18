@@ -5,7 +5,8 @@
 // Attribute classes of the output dataset: one table per class, listing only the attributes of the class itself.
 // - (pgm_base: "X"): derives from attribute class X. (pgm_template): templated on the symmetry.
 // - Each field is an attribute; its /// comment is its description. Its C++ type follows from the FlatBuffers type
-//   or from (pgm_cpp_type), see pgm_attributes.fbs.
+//   or from (pgm_cpp_type), see pgm_attributes.fbs. An enum of the C++ core is the enum of enums.fbs; an IntS that
+//   holds 0 or 1 (e.g. a status) is a bool.
 // - union AttributeClass at the end orders the classes. Every table of this namespace must be listed there.
 
 include "pgm_attributes.fbs";
@@ -16,7 +17,7 @@ table BaseOutput {
   /// ID of the object
   id: int32;
   /// whether the object is energized
-  energized: int8;
+  energized: bool;
 }
 
 table NodeOutput (pgm_base: "BaseOutput", pgm_template) {

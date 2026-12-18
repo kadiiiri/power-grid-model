@@ -1,0 +1,161 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+// The enums of the C++ core that attributes use as their type, e.g. `type: LoadGenType;`. They are stored as IntS,
+// hence `int8`.
+// - The /// comments are the descriptions. A value name is the name in the public (Python) API, its value the value in
+//   the C++ core; -128 (na_IntS) is "not available".
+// - FlatBuffers sorts enum values by value, so the generated code lists the non-negative values in ascending order and
+//   then the negative (special) values in descending order, e.g. 0, 1, 2, -1 (default), -128 (not available).
+// - A FlatBuffers enum cannot have two members with the same value. Members that reuse the value of another member are
+//   declared in a separate enum with (pgm_extends: "X"), and are appended to the members of enum X.
+// - table Enums at the end orders the enums. Every int8 enum must be listed there or extend one that is.
+
+include "pgm_attributes.fbs";
+
+namespace power_grid_model;
+
+/// Load and generator types.
+enum LoadGenType : int8 {
+  /// Constant power.
+  const_power = 0,
+  /// Constant impedance.
+  const_impedance = 1,
+  /// Constant current.
+  const_current = 2,
+}
+
+/// Transformer winding types.
+enum WindingType : int8 {
+  /// Star connection without an explicit neutral reference. This winding does not provide a connection to
+  /// neutral/ground.
+  wye = 0,
+  /// Star connection with an explicit neutral reference. This winding provides a connection to neutral/ground.
+  wye_n = 1,
+  /// Delta connection. This winding does not provide a connection to neutral/ground.
+  delta = 2,
+  /// Zigzag/interconnected connection. This winding does not provide a connection to neutral/ground.
+  zigzag = 3,
+  /// Zigzag/interconnected connection with neutral. This winding provides a reference to neutral/ground.
+  zigzag_n = 4,
+}
+
+/// Branch sides.
+enum BranchSide : int8 {
+  /// The from side.
+  from_side = 0,
+  /// The to side.
+  to_side = 1,
+}
+
+/// Three-winding branch sides.
+enum Branch3Side : int8 {
+  /// Side 1.
+  side_1 = 0,
+  /// Side 2.
+  side_2 = 1,
+  /// Side 3.
+  side_3 = 2,
+}
+
+/// The side of a (three-winding) transformer that a regulator controls.
+enum ControlSide : int8 {
+  /// The from side of a transformer.
+  from_side = 0,
+  /// The to side of a transformer.
+  to_side = 1,
+}
+
+/// The members of ControlSide for a three-winding transformer. side_1 and side_2 reuse the values of from_side and
+/// to_side, which a single FlatBuffers enum does not allow.
+enum ControlSideBranch3 : int8 (pgm_extends: "ControlSide") {
+  /// Side 1 of a three-winding transformer.
+  side_1 = 0,
+  /// Side 2 of a three-winding transformer.
+  side_2 = 1,
+  /// Side 3 of a three-winding transformer.
+  side_3 = 2,
+}
+
+/// The type of asset measured by a (power) sensor.
+enum MeasuredTerminalType : int8 {
+  /// Measuring the from-terminal between a branch (except link) and a node.
+  branch_from = 0,
+  /// Measuring the to-terminal between a branch (except link) and a node.
+  branch_to = 1,
+  /// Measuring the terminal between a source and a node.
+  source = 2,
+  /// Measuring the terminal between a shunt and a node.
+  shunt = 3,
+  /// Measuring the terminal between a load and a node.
+  load = 4,
+  /// Measuring the terminal between a generator and a node.
+  generator = 5,
+  /// Measuring the terminal-1 between a branch3 and a node.
+  branch3_1 = 6,
+  /// Measuring the terminal-2 between a branch3 and a node.
+  branch3_2 = 7,
+  /// Measuring the terminal-3 between a branch3 and a node.
+  branch3_3 = 8,
+  /// Measuring the total power injection into a node.
+  node = 9 (pgm_deprecated: "MeasuredTerminalType.node is deprecated and will be removed in a future release."),
+}
+
+/// The type of fault represented by a fault component.
+enum FaultType : int8 {
+  /// Three-phase fault.
+  three_phase = 0,
+  /// Single-phase-to-ground fault.
+  single_phase_to_ground = 1,
+  /// Two-phase fault.
+  two_phase = 2,
+  /// Two-phase-to-ground fault.
+  two_phase_to_ground = 3,
+  /// Unspecified fault type. Needs to be overloaded at the latest in the update data.
+  nan = -128,
+}
+
+/// The faulty phase(s) affected by the provided fault type.
+enum FaultPhase : int8 {
+  /// All phases are faulty in a three-phase fault.
+  abc = 0,
+  /// The first phase is faulty in a single-phase-to-ground fault.
+  a = 1,
+  /// The second phase is faulty in a single-phase-to-ground fault.
+  b = 2,
+  /// The third phase is faulty in a single-phase-to-ground fault.
+  c = 3,
+  /// The first and second phase are faulty in a two-phase or two-phase-to-ground fault.
+  ab = 4,
+  /// The first and third phase are faulty in a two-phase or two-phase-to-ground fault.
+  ac = 5,
+  /// The second and third phase are faulty in a two-phase or two-phase-to-ground fault.
+  bc = 6,
+  /// Use the default fault phase. Depends on the fault type.
+  default_value = -1,
+  /// Unspecified fault phase. Needs to be overloaded at the latest in the update data.
+  nan = -128,
+}
+
+/// The type of the angle measurement for current sensors.
+enum AngleMeasurementType : int8 {
+  /// The angle is relative to the local voltage angle.
+  local_angle = 0,
+  /// The angle is relative to the global voltage angle.
+  global_angle = 1,
+}
+
+/// The enums, in the order in which they are generated (FlatBuffers sorts enums by name). Only orders them; it holds no
+/// data.
+table Enums {
+  load_gen_type: LoadGenType;
+  winding_type: WindingType;
+  branch_side: BranchSide;
+  branch3_side: Branch3Side;
+  control_side: ControlSide;
+  measured_terminal_type: MeasuredTerminalType;
+  fault_type: FaultType;
+  fault_phase: FaultPhase;
+  angle_measurement_type: AngleMeasurementType;
+}
