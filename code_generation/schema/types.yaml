@@ -3,8 +3,9 @@
 # SPDX-License-Identifier: MPL-2.0
 
 # base and uri repeat what typeof implies: several LinkML generators (gen-typescript, gen-golang, gen-cpp-header,
-# gen-sqlddl) do not resolve typeof and would otherwise not know the type. For the same reason the int8 enumerations
-# below do not derive from a common int8 type.
+# gen-sqlddl) do not resolve typeof and would otherwise not know the type.
+#
+# The enumerations of the C++ core (WindingType, LoadGenType, ...) are LinkML enums, see enums.yaml.
 
 id: https://github.com/PowerGridModel/power-grid-model/schema/types
 name: power_grid_model_types
@@ -41,6 +42,17 @@ types:
     annotations:
       cpp_type: IntS
 
+  IntSBoolean:
+    typeof: boolean
+    base: Bool
+    uri: xsd:boolean
+    repr: bool
+    description: >-
+      Boolean stored as a small integer (int8_t): 0 is false, 1 is true, e.g. a status. A language with a boolean type
+      generates it as a boolean; in C++ (and the C API) it is an IntS.
+    annotations:
+      cpp_type: IntS
+
   RealValue:
     typeof: double
     base: float
@@ -58,94 +70,3 @@ types:
     description: One double per phase (3), regardless of the symmetry of the calculation.
     annotations:
       cpp_type: RealValue<asymmetric_t>
-
-  # Enumerations of the C++ core, stored as int8_t. Their values are defined in C++ (enum.hpp), not here.
-  WindingType:
-    typeof: integer
-    base: int
-    uri: xsd:integer
-    description: Winding type of a transformer (int8_t enumeration).
-    minimum_value: -128
-    maximum_value: 127
-    annotations:
-      cpp_type: WindingType
-
-  MeasuredTerminalType:
-    typeof: integer
-    base: int
-    uri: xsd:integer
-    description: Type of the terminal measured by a sensor (int8_t enumeration).
-    minimum_value: -128
-    maximum_value: 127
-    annotations:
-      cpp_type: MeasuredTerminalType
-
-  FaultType:
-    typeof: integer
-    base: int
-    uri: xsd:integer
-    description: Type of a fault (int8_t enumeration).
-    minimum_value: -128
-    maximum_value: 127
-    annotations:
-      cpp_type: FaultType
-
-  FaultPhase:
-    typeof: integer
-    base: int
-    uri: xsd:integer
-    description: Phase(s) of a fault (int8_t enumeration).
-    minimum_value: -128
-    maximum_value: 127
-    annotations:
-      cpp_type: FaultPhase
-
-  BranchSide:
-    typeof: integer
-    base: int
-    uri: xsd:integer
-    description: Side of a branch (int8_t enumeration).
-    minimum_value: -128
-    maximum_value: 127
-    annotations:
-      cpp_type: BranchSide
-
-  Branch3Side:
-    typeof: integer
-    base: int
-    uri: xsd:integer
-    description: Side of a three-winding branch (int8_t enumeration).
-    minimum_value: -128
-    maximum_value: 127
-    annotations:
-      cpp_type: Branch3Side
-
-  LoadGenType:
-    typeof: integer
-    base: int
-    uri: xsd:integer
-    description: Type of a load or generator, e.g. constant power or constant impedance (int8_t enumeration).
-    minimum_value: -128
-    maximum_value: 127
-    annotations:
-      cpp_type: LoadGenType
-
-  ControlSide:
-    typeof: integer
-    base: int
-    uri: xsd:integer
-    description: Control side of a transformer tap regulator (int8_t enumeration).
-    minimum_value: -128
-    maximum_value: 127
-    annotations:
-      cpp_type: ControlSide
-
-  AngleMeasurementType:
-    typeof: integer
-    base: int
-    uri: xsd:integer
-    description: Whether a current angle is measured locally or globally (int8_t enumeration).
-    minimum_value: -128
-    maximum_value: 127
-    annotations:
-      cpp_type: AngleMeasurementType

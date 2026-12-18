@@ -16,6 +16,7 @@ default_prefix: pgm
 imports:
   - linkml:types
   - types
+  - enums
 
 subsets:
   input:
@@ -48,10 +49,10 @@ classes:
         range: ID
         description: node IDs to which this branch is connected at both sides
       from_status:
-        range: IntS
+        range: IntSBoolean
         description: whether the branch is connected at each side
       to_status:
-        range: IntS
+        range: IntSBoolean
         description: whether the branch is connected at each side
 
   Branch3Input:
@@ -68,13 +69,13 @@ classes:
         range: ID
         description: node IDs to which this branch3 is connected at three sides
       status_1:
-        range: IntS
+        range: IntSBoolean
         description: whether the branch is connected at each side
       status_2:
-        range: IntS
+        range: IntSBoolean
         description: whether the branch is connected at each side
       status_3:
-        range: IntS
+        range: IntSBoolean
         description: whether the branch is connected at each side
 
   SensorInput:
@@ -93,7 +94,7 @@ classes:
         range: ID
         description: node ID to which this appliance is connected
       status:
-        range: IntS
+        range: IntSBoolean
         description: whether the appliance is connected
 
   LineInput:
@@ -581,7 +582,7 @@ classes:
     in_subset: [input]
     attributes:
       status:
-        range: IntS
+        range: IntSBoolean
         description: whether the appliance is connected
       fault_type:
         range: FaultType
@@ -607,7 +608,7 @@ classes:
         range: ID
         description: ID of the regulated object
       status:
-        range: IntS
+        range: IntSBoolean
         description: regulator enabled
 
   TransformerTapRegulatorInput:

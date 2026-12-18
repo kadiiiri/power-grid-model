@@ -16,6 +16,7 @@ default_prefix: pgm
 imports:
   - linkml:types
   - types
+  - enums
 
 subsets:
   output:
@@ -29,7 +30,7 @@ classes:
         range: ID
         description: ID of the object
       energized:
-        range: IntS
+        range: IntSBoolean
         description: whether the object is energized
 
   NodeOutput:

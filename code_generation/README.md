@@ -31,18 +31,26 @@ The source of truth is the [LinkML](https://linkml.io) schema in `schema/` (see 
 | ------------------------------------------ | -------------------------------------------------------------------------------- |
 | `power_grid_model.yaml`                    | entry point: imports the other files and documents the conventions below         |
 | `types.yaml`                               | the attribute types, each with its C++ spelling (annotation `cpp_type`)          |
+| `enums.yaml`                               | the enums of the attributes (`LoadGenType`, `WindingType`, ...) and their values |
 | `input.yaml`, `output.yaml`, `update.yaml` | the attribute classes of each attribute dataset                                  |
 | `datasets.yaml`                            | the datasets (`input`, `output`, `update`, `sc_output`) and their components     |
 | `error_codes.yaml`                         | the error codes (enum `ErrorCode`) and exception mappings (enum `CoreException`) |
 
 How to edit it:
 
-* **Order matters everywhere**: the generated code lists classes, attributes, datasets, components, error codes and
-  exceptions in the order in which they are declared.
+* **Order matters everywhere**: the generated code lists classes, attributes, datasets, components, enums and their
+  values, error codes and exceptions in the order in which they are declared.
 * **Attribute class**: a class with `is_a` for its base class, `in_subset: [input]` (or `output`, `update`) for its
-  attribute dataset, and its own attributes inline, each with a `range` (a type from `types.yaml`, or `double`) and a
-  `description`. Add `annotations: {is_template: true}` if the class is templated on the symmetry.
+  attribute dataset, and its own attributes inline, each with a `range` (a type from `types.yaml`, an enum from
+  `enums.yaml`, or `double`) and a `description`. Add `annotations: {is_template: true}` if the class is templated on
+  the symmetry.
+* **Boolean attribute**: an `IntS` that holds 0 or 1 (e.g. `status`) has the range `IntSBoolean`, a type based on
+  LinkML's `boolean` whose C++ type is `IntS`. Languages with a boolean type generate it as a boolean.
 * **New attribute type**: add it to `types.yaml` with `typeof`, `base`, `uri` and the C++ spelling as `cpp_type`.
+* **Enum**: an enum of the C++ core (`enum class ... : IntS`) is a LinkML enum in `enums.yaml` with the annotation
+  `underlying_type: IntS`. LinkML enums have no numeric values, so each permissible value has its C++ value as the
+  annotation `value` (`-128` is "not available"; several values may share one, as in `ControlSide`), a
+  `description` and, if needed, `deprecated: <message>`. The name of the enum is its C++ name.
 * **Component**: an attribute of a dataset class (e.g. `InputDataset`) named after the component, with the attribute
   class as `range` and `multivalued: true`; mark it `deprecated: <reason>` to put it in the deprecated map.
 * **Error code**: a permissible value of `ErrorCode` with `is_a` for its base type, a `description` and the
@@ -142,7 +150,8 @@ A new frontend is correct if `code_gen.py --frontend <name>` leaves the reposito
 `--native <language>` runs LinkML's own generators on the schema. Their output is a by-product for exploring the data
 model from other languages; nothing in this repository uses it, and it is not a substitute for the targets above:
 LinkML knows nothing of the C++ memory layout, so all attributes are optional scalars, `RealValue` is a single
-number, the int8/int32 ranges become plain integers, and enum values (e.g. the error code values) are not carried over.
+number, the int8/int32 ranges become plain integers, and the values of enums (annotation `value`, e.g. of the error
+codes and `LoadGenType`) are not carried over: the enums are string enums.
 
 | Language      | LinkML generator  | Output                                                                            |
 | ------------- | ----------------- | --------------------------------------------------------------------------------- |

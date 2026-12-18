@@ -16,6 +16,7 @@ default_prefix: pgm
 imports:
   - linkml:types
   - types
+  - enums
 
 subsets:
   update:
@@ -34,10 +35,10 @@ classes:
     in_subset: [update]
     attributes:
       from_status:
-        range: IntS
+        range: IntSBoolean
         description: whether the branch is connected at each side
       to_status:
-        range: IntS
+        range: IntSBoolean
         description: whether the branch is connected at each side
 
   Branch3Update:
@@ -45,13 +46,13 @@ classes:
     in_subset: [update]
     attributes:
       status_1:
-        range: IntS
+        range: IntSBoolean
         description: whether the branch is connected at each side
       status_2:
-        range: IntS
+        range: IntSBoolean
         description: whether the branch is connected at each side
       status_3:
-        range: IntS
+        range: IntSBoolean
         description: whether the branch is connected at each side
 
   ApplianceUpdate:
@@ -59,7 +60,7 @@ classes:
     in_subset: [update]
     attributes:
       status:
-        range: IntS
+        range: IntSBoolean
         description: whether the appliance is connected
 
   TransformerUpdate:
@@ -171,7 +172,7 @@ classes:
     in_subset: [update]
     attributes:
       status:
-        range: IntS
+        range: IntSBoolean
         description: whether the fault is connected
       fault_type:
         range: FaultType
@@ -194,7 +195,7 @@ classes:
     in_subset: [update]
     attributes:
       status:
-        range: IntS
+        range: IntSBoolean
         description: regulator enables
 
   TransformerTapRegulatorUpdate:

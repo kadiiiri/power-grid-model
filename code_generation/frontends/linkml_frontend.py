@@ -6,7 +6,10 @@
 
 How the schema maps onto the SchemaModel (see schema/power_grid_model.yaml for the conventions):
 * attribute classes: the LinkML classes in the subset (in_subset) input, output or update; is_a is the base class, the
-  inline attributes are the own attributes, and the annotation cpp_type of their range is the C++ data type;
+  inline attributes are the own attributes. The range of an attribute is a type, whose annotation cpp_type is the C++
+  data type (the attribute is a boolean if the type derives from boolean), or an enum of the core;
+* enums: the LinkML enums with the annotation underlying_type (IntS); the annotation value of a permissible value is
+  its C++ value, and deprecated its deprecation message;
 * datasets: the classes that are a Dataset (is_a); their attributes are the components, the range is the attribute
   class;
 * error codes: the permissible values of the enum ErrorCode; exception mappings: those of the enum CoreException.
@@ -26,6 +29,8 @@ from meta_data import (
     AttributeClass,
     DatasetMapData,
     DatasetMetaData,
+    EnumData,
+    EnumValueData,
     ErrorCodeData,
     ErrorCodeMetaData,
     ExceptionMappingData,
@@ -39,6 +44,7 @@ SCHEMA_FILE = SCHEMA_DIR / "power_grid_model.yaml"
 DATASET_BASE_CLASS = "Dataset"
 ERROR_CODE_ENUM = "ErrorCode"
 EXCEPTION_ENUM = "CoreException"
+ENUM_UNDERLYING_TYPE = "IntS"  # the C++ type that stores the enums of the core, see model.py
 
 
 def _annotation(element: Element | PermissibleValue, tag: str, default: Any = None) -> Any:
@@ -55,11 +61,21 @@ def _snake_case(name: str) -> str:
     return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
 
 
-def _cpp_type(view: SchemaView, owner: str, attribute: str, range_name: str | None) -> str:
+def _attribute(view: SchemaView, owner: str, name: str, range_name: str | None, description: str) -> Attribute:
+    enum_definition = view.get_enum(range_name) if range_name else None
+    if enum_definition is not None:
+        if _annotation(enum_definition, "underlying_type") is None:
+            raise ValueError(f"Attribute '{owner}.{name}' has enum '{range_name}' as range, which is not an IntS enum")
+        return Attribute(data_type=str(range_name), names=name, description=description)
     type_definition = view.get_type(range_name) if range_name else None
     if type_definition is None:
-        raise ValueError(f"Attribute '{owner}.{attribute}' must have a type as range, not '{range_name}'")
-    return str(_annotation(type_definition, "cpp_type", type_definition.name))
+        raise ValueError(f"Attribute '{owner}.{name}' must have a type or an enum as range, not '{range_name}'")
+    return Attribute(
+        data_type=str(_annotation(type_definition, "cpp_type", type_definition.name)),
+        names=name,
+        description=description,
+        boolean="boolean" in view.type_ancestors(range_name),
+    )
 
 
 def _attribute_class(view: SchemaView, class_definition: ClassDefinition) -> AttributeClass:
@@ -69,14 +85,41 @@ def _attribute_class(view: SchemaView, class_definition: ClassDefinition) -> Att
         is_template=_annotation(class_definition, "is_template", default=False),
         # one Attribute per LinkML attribute (the JSON data could group several names)
         attributes=[
-            Attribute(
-                data_type=_cpp_type(view, class_definition.name, name, attribute.range),
-                names=str(name),
-                description=str(attribute.description),
-            )
+            _attribute(view, class_definition.name, str(name), attribute.range, str(attribute.description))
             for name, attribute in class_definition.attributes.items()
         ],
     )
+
+
+def _enums(view: SchemaView) -> list[EnumData]:
+    enums = []
+    # all_enums() lists the enums in declaration order, like all_classes()
+    for enum_name in view.all_enums():
+        enum_definition = view.get_enum(enum_name)
+        underlying_type = _annotation(enum_definition, "underlying_type")
+        if underlying_type is None:
+            continue  # not an enum of the attributes, e.g. ErrorCode
+        if underlying_type != ENUM_UNDERLYING_TYPE:
+            raise ValueError(f"Enum '{enum_name}' must have {ENUM_UNDERLYING_TYPE} as underlying_type")
+        values = enum_definition.permissible_values
+        if missing := [str(name) for name, value in values.items() if _annotation(value, "value") is None]:
+            raise ValueError(f"Values {missing} of enum '{enum_name}' have no annotation value")
+        enums.append(
+            EnumData(
+                name=str(enum_name),
+                description=str(enum_definition.description),
+                values=[
+                    EnumValueData(
+                        name=str(name),
+                        value=int(_annotation(value, "value")),
+                        description=_optional_str(value.description),
+                        deprecated=_optional_str(value.deprecated),
+                    )
+                    for name, value in values.items()
+                ],
+            )
+        )
+    return enums
 
 
 def _attribute_datasets(view: SchemaView, classes: list[ClassDefinition]) -> list[DatasetMetaData]:
@@ -155,6 +198,7 @@ def load() -> SchemaModel:
         attribute_datasets=_attribute_datasets(view, attribute_classes),
         dataset_maps=AllDatasetMapData(all_datasets=[_dataset(cls) for cls in dataset_classes]),
         error_codes=_error_codes(view),
+        enums=_enums(view),
         source_files=[str(SCHEMA_DIR / f"{name}.yaml") for name in view.imports_closure() if ":" not in name],
     )
 

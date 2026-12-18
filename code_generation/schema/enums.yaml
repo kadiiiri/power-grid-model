@@ -1,0 +1,259 @@
+# SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+#
+# SPDX-License-Identifier: MPL-2.0
+
+id: https://github.com/PowerGridModel/power-grid-model/schema/enums
+name: power_grid_model_enums
+title: Attribute enumerations
+description: >-
+  The enumerations of the power-grid-model core that attributes use as their range, e.g. LoadGenType. In C++ they are
+  enum classes with an int8_t (IntS) as underlying type; the generated code of other languages uses the same values.
+comments:
+  - >-
+    LinkML permissible values have no numeric value, so the C++ value of each permissible value is its annotation
+    value (an integer in the range of the underlying type; -128 is "not available"). Several permissible values may
+    share a value, e.g. ControlSide.from_side and ControlSide.side_1.
+  - 'annotation underlying_type: the C++ type that stores the enumeration (IntS); it marks an attribute enumeration'
+  - 'deprecated (of a permissible value): the deprecation message'
+prefixes:
+  linkml: https://w3id.org/linkml/
+  pgm: https://github.com/PowerGridModel/power-grid-model/schema/
+default_prefix: pgm
+imports:
+  - linkml:types
+
+enums:
+  LoadGenType:
+    description: Load and generator types.
+    annotations:
+      underlying_type: IntS
+    permissible_values:
+      const_power:
+        description: Constant power.
+        annotations:
+          value: 0
+      const_impedance:
+        description: Constant impedance.
+        annotations:
+          value: 1
+      const_current:
+        description: Constant current.
+        annotations:
+          value: 2
+
+  WindingType:
+    description: Transformer winding types.
+    annotations:
+      underlying_type: IntS
+    permissible_values:
+      wye:
+        description: >-
+          Star connection without an explicit neutral reference. This winding does not provide a connection to
+          neutral/ground.
+        annotations:
+          value: 0
+      wye_n:
+        description: >-
+          Star connection with an explicit neutral reference. This winding provides a connection to
+          neutral/ground.
+        annotations:
+          value: 1
+      delta:
+        description: Delta connection. This winding does not provide a connection to neutral/ground.
+        annotations:
+          value: 2
+      zigzag:
+        description: Zigzag/interconnected connection. This winding does not provide a connection to neutral/ground.
+        annotations:
+          value: 3
+      zigzag_n:
+        description: Zigzag/interconnected connection with neutral. This winding provides a reference to neutral/ground.
+        annotations:
+          value: 4
+
+  BranchSide:
+    description: Branch sides.
+    annotations:
+      underlying_type: IntS
+    permissible_values:
+      from_side:
+        description: The from side.
+        annotations:
+          value: 0
+      to_side:
+        description: The to side.
+        annotations:
+          value: 1
+
+  Branch3Side:
+    description: Three-winding branch sides.
+    annotations:
+      underlying_type: IntS
+    permissible_values:
+      side_1:
+        description: Side 1.
+        annotations:
+          value: 0
+      side_2:
+        description: Side 2.
+        annotations:
+          value: 1
+      side_3:
+        description: Side 3.
+        annotations:
+          value: 2
+
+  ControlSide:
+    description: The side of a (three-winding) transformer that a regulator controls.
+    annotations:
+      underlying_type: IntS
+    permissible_values:
+      from_side:
+        description: The from side of a transformer.
+        annotations:
+          value: 0
+      to_side:
+        description: The to side of a transformer.
+        annotations:
+          value: 1
+      side_1:
+        description: Side 1 of a three-winding transformer.
+        annotations:
+          value: 0
+      side_2:
+        description: Side 2 of a three-winding transformer.
+        annotations:
+          value: 1
+      side_3:
+        description: Side 3 of a three-winding transformer.
+        annotations:
+          value: 2
+
+  MeasuredTerminalType:
+    description: The type of asset measured by a (power) sensor.
+    annotations:
+      underlying_type: IntS
+    permissible_values:
+      branch_from:
+        description: Measuring the from-terminal between a branch (except link) and a node.
+        annotations:
+          value: 0
+      branch_to:
+        description: Measuring the to-terminal between a branch (except link) and a node.
+        annotations:
+          value: 1
+      source:
+        description: Measuring the terminal between a source and a node.
+        annotations:
+          value: 2
+      shunt:
+        description: Measuring the terminal between a shunt and a node.
+        annotations:
+          value: 3
+      load:
+        description: Measuring the terminal between a load and a node.
+        annotations:
+          value: 4
+      generator:
+        description: Measuring the terminal between a generator and a node.
+        annotations:
+          value: 5
+      branch3_1:
+        description: Measuring the terminal-1 between a branch3 and a node.
+        annotations:
+          value: 6
+      branch3_2:
+        description: Measuring the terminal-2 between a branch3 and a node.
+        annotations:
+          value: 7
+      branch3_3:
+        description: Measuring the terminal-3 between a branch3 and a node.
+        annotations:
+          value: 8
+      node:
+        description: Measuring the total power injection into a node.
+        deprecated: MeasuredTerminalType.node is deprecated and will be removed in a future release.
+        annotations:
+          value: 9
+
+  FaultType:
+    description: The type of fault represented by a fault component.
+    annotations:
+      underlying_type: IntS
+    permissible_values:
+      three_phase:
+        description: Three-phase fault.
+        annotations:
+          value: 0
+      single_phase_to_ground:
+        description: Single-phase-to-ground fault.
+        annotations:
+          value: 1
+      two_phase:
+        description: Two-phase fault.
+        annotations:
+          value: 2
+      two_phase_to_ground:
+        description: Two-phase-to-ground fault.
+        annotations:
+          value: 3
+      nan:
+        description: Unspecified fault type. Needs to be overloaded at the latest in the update data.
+        annotations:
+          value: -128
+
+  FaultPhase:
+    description: The faulty phase(s) affected by the provided fault type.
+    annotations:
+      underlying_type: IntS
+    permissible_values:
+      abc:
+        description: All phases are faulty in a three-phase fault.
+        annotations:
+          value: 0
+      a:
+        description: The first phase is faulty in a single-phase-to-ground fault.
+        annotations:
+          value: 1
+      b:
+        description: The second phase is faulty in a single-phase-to-ground fault.
+        annotations:
+          value: 2
+      c:
+        description: The third phase is faulty in a single-phase-to-ground fault.
+        annotations:
+          value: 3
+      ab:
+        description: The first and second phase are faulty in a two-phase or two-phase-to-ground fault.
+        annotations:
+          value: 4
+      ac:
+        description: The first and third phase are faulty in a two-phase or two-phase-to-ground fault.
+        annotations:
+          value: 5
+      bc:
+        description: The second and third phase are faulty in a two-phase or two-phase-to-ground fault.
+        annotations:
+          value: 6
+      default_value:
+        description: Use the default fault phase. Depends on the fault type.
+        annotations:
+          value: -1
+      nan:
+        description: Unspecified fault phase. Needs to be overloaded at the latest in the update data.
+        annotations:
+          value: -128
+
+  AngleMeasurementType:
+    description: The type of the angle measurement for current sensors.
+    annotations:
+      underlying_type: IntS
+    permissible_values:
+      local_angle:
+        description: The angle is relative to the local voltage angle.
+        annotations:
+          value: 0
+      global_angle:
+        description: The angle is relative to the global voltage angle.
+        annotations:
+          value: 1
