@@ -1,0 +1,159 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+/// Which components exist in which dataset, and the attribute class of each of them.
+amends "DatasetDefinitions.pkl"
+
+import "Input.pkl"
+import "Output.pkl"
+import "Update.pkl"
+
+datasets {
+  ["input"] {
+    components {
+      new { names { "node" }; attributeClass = Input.NodeInput }
+      new { names { "line" }; attributeClass = Input.LineInput }
+      new { names { "asym_line" }; attributeClass = Input.AsymLineInput }
+      new { names { "link" }; attributeClass = Input.LinkInput }
+      new { names { "generic_branch" }; attributeClass = Input.GenericBranchInput }
+      new { names { "transformer" }; attributeClass = Input.TransformerInput }
+      new {
+        names { "transformer_tap_regulator" }
+        attributeClass = Input.TransformerTapRegulatorInput
+      }
+      new {
+        names { "three_winding_transformer" }
+        attributeClass = Input.ThreeWindingTransformerInput
+      }
+      new {
+        names { "sym_load"; "sym_gen"; "asym_load"; "asym_gen" }
+        attributeClass = Input.LoadGenInput
+      }
+      new { names { "voltage_regulator" }; attributeClass = Input.VoltageRegulatorInput }
+      new { names { "shunt" }; attributeClass = Input.ShuntInput }
+      new { names { "source" }; attributeClass = Input.SourceInput }
+      new {
+        names { "sym_voltage_sensor"; "asym_voltage_sensor" }
+        attributeClass = Input.VoltageSensorInput
+      }
+      new {
+        names { "sym_power_sensor"; "asym_power_sensor" }
+        attributeClass = Input.PowerSensorInput
+      }
+      new {
+        names { "sym_current_sensor"; "asym_current_sensor" }
+        attributeClass = Input.CurrentSensorInput
+      }
+      new { names { "fault" }; attributeClass = Input.FaultInput }
+    }
+  }
+  ["output"] {
+    isTemplate = true
+    components {
+      new { names { "node" }; attributeClass = Output.NodeOutput }
+      new {
+        names { "line"; "link"; "transformer"; "generic_branch"; "asym_line" }
+        attributeClass = Output.BranchOutput
+      }
+      new {
+        names { "transformer_tap_regulator" }
+        attributeClass = Output.TransformerTapRegulatorOutput
+      }
+      new { names { "three_winding_transformer" }; attributeClass = Output.Branch3Output }
+      new {
+        names { "sym_load"; "sym_gen"; "asym_load"; "asym_gen"; "shunt"; "source" }
+        attributeClass = Output.ApplianceOutput
+      }
+      new { names { "voltage_regulator" }; attributeClass = Output.VoltageRegulatorOutput }
+      new {
+        names { "sym_voltage_sensor"; "asym_voltage_sensor" }
+        attributeClass = Output.VoltageSensorOutput
+      }
+      new {
+        names { "sym_power_sensor"; "asym_power_sensor" }
+        attributeClass = Output.PowerSensorOutput
+      }
+      new {
+        names { "sym_current_sensor"; "asym_current_sensor" }
+        attributeClass = Output.CurrentSensorOutput
+      }
+      new { names { "fault" }; attributeClass = Output.FaultOutput; deprecated = true }
+    }
+  }
+  ["update"] {
+    components {
+      new { names { "node" }; attributeClass = Update.BaseUpdate }
+      new { names { "line" }; attributeClass = Update.BranchUpdate }
+      new { names { "asym_line" }; attributeClass = Update.BranchUpdate }
+      new { names { "link" }; attributeClass = Update.BranchUpdate }
+      new { names { "transformer" }; attributeClass = Update.TransformerUpdate }
+      new {
+        names { "transformer_tap_regulator" }
+        attributeClass = Update.TransformerTapRegulatorUpdate
+      }
+      new {
+        names { "three_winding_transformer" }
+        attributeClass = Update.ThreeWindingTransformerUpdate
+      }
+      new {
+        names { "sym_load"; "sym_gen"; "asym_load"; "asym_gen" }
+        attributeClass = Update.LoadGenUpdate
+      }
+      new { names { "voltage_regulator" }; attributeClass = Update.VoltageRegulatorUpdate }
+      new { names { "shunt" }; attributeClass = Update.ApplianceUpdate }
+      new { names { "source" }; attributeClass = Update.SourceUpdate }
+      new {
+        names { "sym_voltage_sensor"; "asym_voltage_sensor" }
+        attributeClass = Update.VoltageSensorUpdate
+      }
+      new {
+        names { "sym_power_sensor"; "asym_power_sensor" }
+        attributeClass = Update.PowerSensorUpdate
+      }
+      new {
+        names { "sym_current_sensor"; "asym_current_sensor" }
+        attributeClass = Update.CurrentSensorUpdate
+      }
+      new { names { "fault" }; attributeClass = Update.FaultUpdate }
+    }
+  }
+  ["sc_output"] {
+    components {
+      new { names { "node" }; attributeClass = Output.NodeShortCircuitOutput }
+      new {
+        names { "line"; "link"; "transformer"; "asym_line" }
+        attributeClass = Output.BranchShortCircuitOutput
+      }
+      new {
+        names { "three_winding_transformer" }
+        attributeClass = Output.Branch3ShortCircuitOutput
+      }
+      new {
+        names { "sym_load"; "sym_gen"; "asym_load"; "asym_gen"; "shunt"; "source" }
+        attributeClass = Output.ApplianceShortCircuitOutput
+      }
+      new {
+        names { "transformer_tap_regulator"; "voltage_regulator" }
+        attributeClass = Output.RegulatorShortCircuitOutput
+        deprecated = true
+      }
+      new {
+        names { "sym_voltage_sensor"; "asym_voltage_sensor" }
+        attributeClass = Output.SensorShortCircuitOutput
+        deprecated = true
+      }
+      new {
+        names { "sym_power_sensor"; "asym_power_sensor" }
+        attributeClass = Output.SensorShortCircuitOutput
+        deprecated = true
+      }
+      new {
+        names { "sym_current_sensor"; "asym_current_sensor" }
+        attributeClass = Output.SensorShortCircuitOutput
+        deprecated = true
+      }
+      new { names { "fault" }; attributeClass = Output.FaultShortCircuitOutput }
+    }
+  }
+}

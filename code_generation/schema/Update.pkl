@@ -1,0 +1,180 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+/// Attribute classes of the update dataset: the data that can change between scenarios of a batch.
+extends "AttributeClasses.pkl"
+
+open class BaseUpdate {
+  /// ID of the object
+  id: ID
+}
+
+open class BranchUpdate extends BaseUpdate {
+  /// whether the branch is connected at each side
+  from_status: IntS
+
+  /// whether the branch is connected at each side
+  to_status: IntS
+}
+
+open class Branch3Update extends BaseUpdate {
+  /// whether the branch is connected at each side
+  status_1: IntS
+
+  /// whether the branch is connected at each side
+  status_2: IntS
+
+  /// whether the branch is connected at each side
+  status_3: IntS
+}
+
+open class ApplianceUpdate extends BaseUpdate {
+  /// whether the appliance is connected
+  status: IntS
+}
+
+class TransformerUpdate extends BranchUpdate {
+  /// tap changer parameters
+  tap_pos: IntS
+}
+
+class ThreeWindingTransformerUpdate extends Branch3Update {
+  /// tap changer parameters
+  tap_pos: IntS
+}
+
+@SymmetryTemplated
+class LoadGenUpdate extends ApplianceUpdate {
+  /// specified active/reactive power
+  p_specified: RealValue
+
+  /// specified active/reactive power
+  q_specified: RealValue
+}
+
+class SourceUpdate extends ApplianceUpdate {
+  /// reference voltage
+  u_ref: Float
+
+  /// reference voltage
+  u_ref_angle: Float
+
+  /// short circuit capacity
+  sk: Float
+
+  /// short circuit capacity
+  rx_ratio: Float
+
+  /// short circuit capacity
+  z01_ratio: Float
+}
+
+class ShuntUpdate extends ApplianceUpdate {
+  /// positive sequence admittance
+  g1: Float
+
+  /// positive sequence admittance
+  b1: Float
+
+  /// zero sequence admittance
+  g0: Float
+
+  /// zero sequence admittance
+  b0: Float
+}
+
+@SymmetryTemplated
+class VoltageSensorUpdate extends BaseUpdate {
+  /// sigma of error margin of voltage measurement
+  u_sigma: Float
+
+  /// measured voltage magnitude and angle
+  u_measured: RealValue
+
+  /// measured voltage magnitude and angle
+  u_angle_measured: RealValue
+}
+
+@SymmetryTemplated
+class PowerSensorUpdate extends BaseUpdate {
+  /// sigma of error margin of power measurement
+  power_sigma: Float
+
+  /// measured active/reactive power
+  p_measured: RealValue
+
+  /// measured active/reactive power
+  q_measured: RealValue
+
+  /// sigma of error margin of active/reactive power measurement
+  p_sigma: RealValue
+
+  /// sigma of error margin of active/reactive power measurement
+  q_sigma: RealValue
+}
+
+class FaultUpdate extends BaseUpdate {
+  /// whether the fault is connected
+  status: IntS
+
+  /// type of the fault
+  fault_type: FaultType
+
+  /// phase(s) of the fault
+  fault_phase: FaultPhase
+
+  /// ID of the faulted object
+  fault_object: ID
+
+  /// short circuit impedance
+  r_f: Float
+
+  /// short circuit impedance
+  x_f: Float
+}
+
+open class RegulatorUpdate extends BaseUpdate {
+  /// regulator enables
+  status: IntS
+}
+
+class TransformerTapRegulatorUpdate extends RegulatorUpdate {
+  /// voltage setpoint
+  u_set: Float
+
+  /// voltage bandwidth
+  u_band: Float
+
+  /// line drop compensation resistance
+  line_drop_compensation_r: Float
+
+  /// line drop compensation reactance
+  line_drop_compensation_x: Float
+}
+
+class VoltageRegulatorUpdate extends RegulatorUpdate {
+  /// reference voltage
+  u_ref: Float
+
+  /// reactive power limits
+  q_min: Float
+
+  /// reactive power limits
+  q_max: Float
+}
+
+@SymmetryTemplated
+class CurrentSensorUpdate extends BaseUpdate {
+  /// sigma of error margin of current (angle) measurement
+  i_sigma: Float
+
+  /// sigma of error margin of current (angle) measurement
+  i_angle_sigma: Float
+
+  /// measured current and current angle
+  i_measured: RealValue
+
+  /// measured current and current angle
+  i_angle_measured: RealValue
+}

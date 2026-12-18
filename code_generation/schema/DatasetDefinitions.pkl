@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+/// Schema of `dataset_definitions.pkl`: the datasets and their components.
+module DatasetDefinitions
+
+class Dataset {
+  /// The dataset exists as a `sym_` and an `asym_` variant, e.g. `sym_output` and `asym_output`.
+  isTemplate: Boolean = false
+
+  /// The components of the dataset, in the order of the generated code. A component name occurs at most once.
+  components: Listing<Component>(
+    toList().flatMap((component) -> component.names.toList()).isDistinct,
+  )
+}
+
+class Component {
+  /// The names of the components that share the attribute class, e.g. `sym_load` and `asym_load`.
+  names: Listing<String>(!isEmpty)
+
+  /// The attribute class of the components, a class of `Input.pkl`, `Output.pkl` or `Update.pkl`.
+  attributeClass: Class
+
+  /// Deprecated components are still generated, but marked as such.
+  deprecated: Boolean = false
+}
+
+/// The datasets by name, in the order of the generated code.
+datasets: Mapping<String, Dataset>

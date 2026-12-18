@@ -1,0 +1,125 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+/// Renders the schema as JSON in the shape of the code generator's intermediate representation (`SchemaModel` in
+/// `code_generation/meta_data.py`): `pkl eval -f json code_generation/schema/export.pkl`.
+///
+/// The attribute classes are read with `pkl:reflect`: classes and properties come in declaration order.
+module export
+
+import "pkl:reflect"
+
+import "AttributeClasses.pkl"
+import "dataset_definitions.pkl" as datasetDefinitions
+import "error_codes.pkl" as errorCodeData
+import "ErrorCodes.pkl"
+import "Input.pkl"
+import "Output.pkl"
+import "Update.pkl"
+
+/// The attribute-class modules, by the name of their dataset (also the name of the generated files).
+local attributeModules: Map<String, Module> =
+  Map("input", Input, "output", Output, "update", Update)
+
+/// The C++ spelling of an attribute type: `double` for `Float`, else the `@CppType` of its type alias.
+local function cppType(where: String, type: reflect.Type): String =
+  let (declaration = if (type is reflect.DeclaredType) type.referent else null)
+    if (declaration is reflect.Class && declaration.reflectee == Float)
+      "double"
+    else
+      declaration?.annotations?.findOrNull((it) -> it is AttributeClasses.CppType)?.name
+        ?? throw("\(where): use Float or a type alias with @CppType (see AttributeClasses.pkl)")
+
+local function isTemplate(cls: reflect.Class): Boolean =
+  cls.annotations.any((it) -> it is AttributeClasses.SymmetryTemplated)
+
+local function attribute(owner: reflect.Class, property: reflect.Property): Dynamic =
+  let (where = "\(owner.name).\(property.name)")
+  let (dataType = cppType(where, property.type))
+    if (dataType == "RealValue<sym>" && !isTemplate(owner))
+      throw("\(where): RealValue is only allowed in @SymmetryTemplated classes")
+    else
+      new Dynamic {
+        data_type = dataType
+        names = property.name
+        description = property.docComment ?? throw("\(where) has no doc comment (its description)")
+      }
+
+local function attributeClass(cls: reflect.Class): Dynamic = new {
+  name = cls.name
+  base =
+    if (cls.superclass == null || cls.superclass.reflectee == Typed) null else cls.superclass.name
+  is_template = isTemplate(cls)
+  attributes = cls.properties.values.map((property) -> attribute(cls, property))
+}
+
+attribute_datasets: List<Dynamic> =
+  attributeModules.entries.map((entry) -> new Dynamic {
+    name = entry.key
+    classes = reflect.Module(entry.value).classes.values.map((cls) -> attributeClass(cls))
+  })
+
+dataset_maps_name: String = reflect.Module(datasetDefinitions).name
+
+dataset_maps: Dynamic = new {
+  all_datasets =
+    datasetDefinitions.datasets
+      .toMap()
+      .entries
+      .map((dataset) -> new Dynamic {
+        name = dataset.key
+        is_template = dataset.value.isTemplate
+        components =
+          dataset.value.components
+            .toList()
+            .map((component) -> new Dynamic {
+              names = component.names.toList()
+              class_name = component.attributeClass.simpleName
+              deprecated = component.deprecated
+            })
+      })
+}
+
+error_codes_name: String = reflect.Module(errorCodeData).name
+
+local errorCodeMap: Map<String, ErrorCodes.ErrorCode> =
+  let (errorCodes = errorCodeData.errorCodes.toMap())
+    if (errorCodes.values.isDistinctBy((errorCode) -> errorCode.value))
+      errorCodes
+    else
+      throw("Several error codes have the same value")
+
+/// Error codes refer to each other as objects; values are unique, so an object identifies its name.
+local errorCodeNames: Map<ErrorCodes.ErrorCode, String> =
+  errorCodeMap.map((name, errorCode) -> Pair(errorCode, name))
+
+local function hex(value: Int): String =
+  "0x" + value.toRadixString(16).toUpperCase().padStart(8, "0")
+
+error_codes: Dynamic = new {
+  error_code_level_n_bits = ErrorCodes.levelBits
+  error_code_max_bits = ErrorCodes.maxBits
+  error_codes =
+    errorCodeMap.entries.map((entry) -> new Dynamic {
+      name = entry.key
+      index = entry.value.index
+      value = hex(entry.value.value)
+      description = entry.value.description
+      base_type = errorCodeNames.getOrNull(entry.value.base)
+      user_type = entry.value.userType
+      public = entry.value.public
+    })
+  exception_mappings =
+    errorCodeData.exceptions
+      .toMap()
+      .entries
+      .map((entry) -> new Dynamic {
+        exception = entry.key
+        error_code = errorCodeNames[entry.value]
+      })
+}
+
+output {
+  renderer = new JsonRenderer {}
+}

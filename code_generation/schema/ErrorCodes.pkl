@@ -1,0 +1,55 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+/// Schema of `error_codes.pkl`: the error codes of the C API and the C++ exceptions that map onto them.
+///
+/// Error codes form a hierarchy. Every level takes `levelBits` bits of the value: a code at depth `d` (`d` ancestors)
+/// has the value of its base in its lower `levelBits * d` bits and its own index (at least 1) in the next `levelBits`.
+/// E.g. `0x00010305` is index 1 under `0x00000305`, which is index 3 under `0x00000005`.
+/// The type of `ErrorCode.value` enforces this, so an inconsistent value fails when the schema is evaluated.
+module ErrorCodes
+
+/// Number of bits per level of the hierarchy.
+const levelBits: Int = 8
+
+/// Number of bits of an error code.
+const maxBits: Int = 32
+
+class ErrorCode {
+  /// The error code that this one specializes, e.g. `errorCodes["data_error"]`; null at the top level.
+  base: ErrorCode?
+
+  /// The numeric value, as returned by the C API.
+  value: Int(isBetween(0, 1.shl(maxBits) - 1) && extendsBase(this, base))
+
+  /// The name of the error type in the user-facing APIs; null if there is none.
+  userType: String?
+
+  /// If false, the C++ API exposes the error as its nearest public base type.
+  public: Boolean = true
+
+  description: String(!isBlank)
+
+  /// Number of ancestors.
+  hidden fixed depth: Int = if (base == null) 0 else base.depth + 1
+
+  /// Position of the error code among the children of its base.
+  hidden fixed index: Int = value.shr(levelBits * depth)
+}
+
+/// Whether `value` is a valid child value of `base`: the value of `base` in the lower bits and a nonzero index above.
+local const function extendsBase(value: Int, base: ErrorCode?): Boolean =
+  if (base == null)
+    value.shr(levelBits) == 0
+  else
+    let (shift = levelBits * (base.depth + 1))
+      value.and(1.shl(shift) - 1) == base.value
+        && value.shr(shift).isBetween(1, 1.shl(levelBits) - 1)
+
+/// The error codes by name, in the order of the generated code (a base before its children). Values must be unique;
+/// `export.pkl` checks that (a type constraint here would recurse, as the entries refer to this mapping).
+errorCodes: Mapping<String, ErrorCode>
+
+/// Which error code each C++ exception maps onto, by exception name, in the order of the generated code.
+exceptions: Mapping<String, ErrorCode>

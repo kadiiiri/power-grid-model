@@ -1,0 +1,235 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+/// Attribute classes of the output datasets: the results of the calculations.
+extends "AttributeClasses.pkl"
+
+open class BaseOutput {
+  /// ID of the object
+  id: ID
+
+  /// whether the object is energized
+  energized: IntS
+}
+
+@SymmetryTemplated
+class NodeOutput extends BaseOutput {
+  /// voltage magnitude and angle
+  u_pu: RealValue
+
+  /// voltage magnitude and angle
+  u: RealValue
+
+  /// voltage magnitude and angle
+  u_angle: RealValue
+
+  /// node injection
+  p: RealValue
+
+  /// node injection
+  q: RealValue
+}
+
+@SymmetryTemplated
+class BranchOutput extends BaseOutput {
+  /// loading of the branch
+  loading: Float
+
+  /// power flow at from-side
+  p_from: RealValue
+
+  /// power flow at from-side
+  q_from: RealValue
+
+  /// power flow at from-side
+  i_from: RealValue
+
+  /// power flow at from-side
+  s_from: RealValue
+
+  /// power flow at to-side
+  p_to: RealValue
+
+  /// power flow at to-side
+  q_to: RealValue
+
+  /// power flow at to-side
+  i_to: RealValue
+
+  /// power flow at to-side
+  s_to: RealValue
+}
+
+@SymmetryTemplated
+class Branch3Output extends BaseOutput {
+  /// loading of the branch at side 1
+  loading_1: Float
+
+  /// loading of the branch at side 2
+  loading_2: Float
+
+  /// loading of the branch at side 3
+  loading_3: Float
+
+  /// loading of the branch
+  loading: Float
+
+  /// power flow at side 1
+  p_1: RealValue
+
+  /// power flow at side 1
+  q_1: RealValue
+
+  /// power flow at side 1
+  i_1: RealValue
+
+  /// power flow at side 1
+  s_1: RealValue
+
+  /// power flow at side 2
+  p_2: RealValue
+
+  /// power flow at side 2
+  q_2: RealValue
+
+  /// power flow at side 2
+  i_2: RealValue
+
+  /// power flow at side 2
+  s_2: RealValue
+
+  /// power flow at side 3
+  p_3: RealValue
+
+  /// power flow at side 3
+  q_3: RealValue
+
+  /// power flow at side 3
+  i_3: RealValue
+
+  /// power flow at side 3
+  s_3: RealValue
+}
+
+@SymmetryTemplated
+class ApplianceOutput extends BaseOutput {
+  /// power flow of the appliance
+  p: RealValue
+
+  /// power flow of the appliance
+  q: RealValue
+
+  /// power flow of the appliance
+  i: RealValue
+
+  /// power flow of the appliance
+  s: RealValue
+
+  /// power flow of the appliance
+  pf: RealValue
+}
+
+@SymmetryTemplated
+class VoltageSensorOutput extends BaseOutput {
+  /// deviation between the measured value and calculated value
+  u_residual: RealValue
+
+  /// deviation between the measured value and calculated value
+  u_angle_residual: RealValue
+}
+
+@SymmetryTemplated
+class PowerSensorOutput extends BaseOutput {
+  /// deviation between the measured value and calculated value
+  p_residual: RealValue
+
+  /// deviation between the measured value and calculated value
+  q_residual: RealValue
+}
+
+class FaultOutput extends BaseOutput
+
+class FaultShortCircuitOutput extends BaseOutput {
+  /// three phase short circuit current magnitude
+  i_f: AsymRealValue
+
+  /// three phase short circuit current angle
+  i_f_angle: AsymRealValue
+}
+
+class NodeShortCircuitOutput extends BaseOutput {
+  /// initial three phase line-to-ground short circuit voltage magnitude and angle
+  u_pu: AsymRealValue
+
+  /// initial three phase line-to-ground short circuit voltage magnitude and angle
+  u: AsymRealValue
+
+  /// initial three phase line-to-ground short circuit voltage magnitude and angle
+  u_angle: AsymRealValue
+}
+
+class BranchShortCircuitOutput extends BaseOutput {
+  /// initial three phase short circuit current flow at from-side
+  i_from: AsymRealValue
+
+  /// initial three phase short circuit current flow at from-side
+  i_from_angle: AsymRealValue
+
+  /// initial three phase short circuit current flow at to-side
+  i_to: AsymRealValue
+
+  /// initial three phase short circuit current flow at to-side
+  i_to_angle: AsymRealValue
+}
+
+class Branch3ShortCircuitOutput extends BaseOutput {
+  /// initial three phase short circuit current flow at side 1
+  i_1: AsymRealValue
+
+  /// initial three phase short circuit current flow at side 1
+  i_1_angle: AsymRealValue
+
+  /// initial three phase short circuit current flow at side 2
+  i_2: AsymRealValue
+
+  /// initial three phase short circuit current flow at side 2
+  i_2_angle: AsymRealValue
+
+  /// initial three phase short circuit current flow at side 3
+  i_3: AsymRealValue
+
+  /// initial three phase short circuit current flow at side 3
+  i_3_angle: AsymRealValue
+}
+
+class ApplianceShortCircuitOutput extends BaseOutput {
+  /// initial three phase short circuit current flow of the appliance
+  i: AsymRealValue
+
+  /// initial three phase short circuit current flow of the appliance
+  i_angle: AsymRealValue
+}
+
+class SensorShortCircuitOutput extends BaseOutput
+
+class TransformerTapRegulatorOutput extends BaseOutput {
+  /// result of regulated tap position
+  tap_pos: IntS
+}
+
+class VoltageRegulatorOutput extends BaseOutput {
+  /// indicates whether voltage limits are violated
+  limit_violated: IntS
+}
+
+class RegulatorShortCircuitOutput extends BaseOutput
+
+@SymmetryTemplated
+class CurrentSensorOutput extends BaseOutput {
+  /// deviation between the measured value and calculated value
+  i_residual: RealValue
+
+  /// deviation between the measured value and calculated value
+  i_angle_residual: RealValue
+}

@@ -10,11 +10,13 @@ Generates the code that describes the power-grid-model data model (attribute cla
 attributes, enums and error codes) for every language from one source of truth.
 
 ```text
- schema sources          frontend            IR                   model.py              targets.py + templates/
- (JSON, LinkML, ...) --> frontends/*.py --> SchemaModel -------> ResolvedModel ------> C | C++ | Python | Java | Kotlin | Rust
+ schema                frontend            IR                   model.py              targets.py + templates/
+ (schema/*.pkl) ------> frontends/*.py --> SchemaModel -------> ResolvedModel ------> C | C++ | Python | Java | Kotlin | Rust
                                             (meta_data.py)       (validated, derived)
 ```
 
+* **The schema** (`schema/`) is the single source of truth, written in [Pkl](https://pkl-lang.org); see
+  [The schema](#the-schema).
 * **Frontends** (`frontends/`) read a schema language and produce a `SchemaModel`, the tool-agnostic intermediate
   representation in `meta_data.py`. A frontend may also expose the schema tool's own code generators ("native"
   generation, e.g. `protoc --java_out`), but the files this repository uses never depend on them.
@@ -22,6 +24,43 @@ attributes, enums and error codes) for every language from one source of truth.
   datasets and classes, ...) and derives everything the templates need. It knows nothing about schema languages.
 * **Targets** (`targets.py`) list, per language, which Jinja templates (`templates/`) are rendered with which part of
   the model and where the output goes.
+
+## The schema
+
+The schema is a set of [Pkl](https://pkl-lang.org) modules in `schema/`:
+
+| Module                                  | Contents                                                              |
+| --------------------------------------- | --------------------------------------------------------------------- |
+| `Input.pkl`, `Output.pkl`, `Update.pkl` | the attribute classes, one Pkl class each                             |
+| `AttributeClasses.pkl`                  | their base module: attribute types (with C++ spelling), annotations   |
+| `dataset_definitions.pkl`               | datasets and their components, typed by `DatasetDefinitions.pkl`      |
+| `error_codes.pkl`                       | error codes and C++ exception mappings, typed by `ErrorCodes.pkl`     |
+| `export.pkl`                            | renders all of the above as JSON in the shape of the `SchemaModel`    |
+
+Editing it:
+
+* **Attribute class**: a class in `Input.pkl`, `Output.pkl` or `Update.pkl`, after its base class (`extends`). Every
+  property is an attribute, in declaration order, with its description as `///` doc comment and as type `Float`
+  (C++ `double`) or a type alias of `AttributeClasses.pkl` (e.g. `ID`, `IntS`, `RealValue`, an enum such as
+  `LoadGenType`). A class templated on the symmetry is annotated with `@SymmetryTemplated`. A class that is
+  extended must be `open`.
+* **Component**: an entry in `dataset_definitions.pkl`; `attributeClass` refers to the Pkl class itself
+  (e.g. `Input.LineInput`), so a misspelled class fails to evaluate.
+* **Error code**: an entry in `errorCodes` of `error_codes.pkl`, with `base = errorCodes["..."]` below the top level.
+  The type of `value` checks the hierarchy: the value of the base in the lower bytes and the index (at least 1) in
+  the next byte. `index` is derived. An exception maps onto an error code in `exceptions`.
+
+Order matters everywhere: the generated code lists everything in declaration order.
+`pkl eval code_generation/schema/export.pkl` shows the result, `pkl format -w code_generation/schema` formats the
+modules (CI checks both the formatting and the generated code).
+
+### Getting pkl
+
+The code generation needs the `pkl` CLI (a single native binary, no JVM), version 0.33 or later: download it from the
+[releases](https://github.com/apple/pkl/releases) (e.g. `pkl-linux-amd64`, `pkl-macos-aarch64`,
+`pkl-windows-amd64.exe`) or see the
+[installation guide](https://pkl-lang.org/main/current/pkl-cli/index.html#installation) (e.g. `brew install pkl`).
+Put it on the `PATH`, or set the `PKL` environment variable to its location.
 
 ## Usage
 
@@ -43,6 +82,16 @@ uv run code_generation/code_gen.py --targets all --output-dir /tmp/generated
 # also run the schema tool's own generators, if the frontend has any
 uv run code_generation/code_gen.py --native java kotlin
 ```
+
+### Native generation
+
+`--native java kotlin` runs Pkl's own code generators on the schema modules, into `code_generation/build/native`
+(or `<output-dir>/native`). They are the executable jars `pkl-codegen-java` and `pkl-codegen-kotlin` from the
+[releases](https://github.com/apple/pkl/releases) (they need Java 17+); put them on the `PATH` or set
+`PKL_CODEGEN_JAVA` / `PKL_CODEGEN_KOTLIN`. They produce immutable classes (e.g. `Input.LineInput` with its
+attributes as fields) and the classes to load the schema itself, which depend on the Pkl runtime libraries
+(`pkl-config-java`, `pkl-core`). They are an experiment: nothing in this repository uses them. Pkl also has code
+generators for Go and Swift (`pkl-gen-go`, `pkl-gen-swift`), which are separate tools and not wired in here.
 
 ## Targets
 

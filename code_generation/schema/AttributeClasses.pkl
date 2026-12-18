@@ -1,0 +1,67 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+/// Base module of the attribute-class modules (`Input.pkl`, `Output.pkl`, `Update.pkl`).
+///
+/// An attribute-class module `extends` this module and declares one Pkl class per C++ attribute class:
+/// - the class name is the C++ name, `extends` names the base class (it must be declared earlier in the module);
+/// - every property is an attribute, in the order of the generated struct, with its description as doc comment;
+/// - the property type is `Float` (C++ `double`) or one of the type aliases below, which carry their C++ spelling;
+/// - `@SymmetryTemplated` marks a class that is templated on the symmetry (`symmetric_t` / `asymmetric_t`).
+open module AttributeClasses
+
+/// The C++ spelling of a type alias, e.g. `RealValue<sym>`.
+class CppType extends Annotation {
+  name: String
+}
+
+/// The attribute class is templated on the symmetry: C++ `Class<symmetric_t>` and `Class<asymmetric_t>`.
+class SymmetryTemplated extends Annotation
+
+/// ID of a component.
+@CppType { name = "ID" }
+typealias ID = Int32
+
+/// Small integer, e.g. a status (0 or 1) or a tap position.
+@CppType { name = "IntS" }
+typealias IntS = Int8
+
+/// One double for symmetric calculations, three (one per phase) for asymmetric ones.
+/// Only allowed in `@SymmetryTemplated` classes.
+/// (`Float | List<Float>(length == 3)` would be more precise, but Pkl's code generators do not support union types.)
+@CppType { name = "RealValue<sym>" }
+typealias RealValue = List<Float>(length == 1 || length == 3)
+
+/// Three doubles, one per phase, regardless of the symmetry.
+@CppType { name = "RealValue<asymmetric_t>" }
+typealias AsymRealValue = List<Float>(length == 3)
+
+// Enumerations of the C++ core (int8). Their values are defined in the C++ code, not here.
+
+@CppType { name = "WindingType" }
+typealias WindingType = Int8
+
+@CppType { name = "MeasuredTerminalType" }
+typealias MeasuredTerminalType = Int8
+
+@CppType { name = "FaultType" }
+typealias FaultType = Int8
+
+@CppType { name = "FaultPhase" }
+typealias FaultPhase = Int8
+
+@CppType { name = "BranchSide" }
+typealias BranchSide = Int8
+
+@CppType { name = "Branch3Side" }
+typealias Branch3Side = Int8
+
+@CppType { name = "LoadGenType" }
+typealias LoadGenType = Int8
+
+@CppType { name = "ControlSide" }
+typealias ControlSide = Int8
+
+@CppType { name = "AngleMeasurementType" }
+typealias AngleMeasurementType = Int8
