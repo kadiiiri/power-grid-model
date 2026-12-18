@@ -1,0 +1,45 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+// Custom attributes of the power-grid-model schema. They are read by code_generation/frontends/flatbuffers_frontend.py
+// and ignored by the code generators of FlatBuffers itself.
+
+// Attribute classes (tables in power_grid_model.<dataset>)
+
+// The attribute class that this class derives from. The table repeats the fields of that class first (FlatBuffers has
+// no inheritance), then lists its own attributes.
+attribute "pgm_base";
+// The table is the symmetric (SymX) or asymmetric (AsymX) variant of class X, which is templated on the symmetry
+// (symmetric_t / asymmetric_t). On a dataset table (SymXDataset, AsymXDataset): the sym_ and asym_ variant of the
+// dataset.
+attribute "pgm_template";
+// The C++ type of an attribute, if it is not the default for its FlatBuffers type:
+// float64 -> double, int32 -> ID, int8 -> IntS, bool -> IntS (0 or 1), an enum of enums.fbs -> that enum,
+// ThreePhase -> RealValue<asymmetric_t>, or RealValue<sym> if the field is float64 in the symmetric variant.
+// Required for an int8 that holds an enum that is split over several FlatBuffers enums (see pgm_extends), i.e.
+// ControlSide.
+attribute "pgm_cpp_type";
+
+// Datasets (tables in dataset_definitions.fbs) and enum values (enums.fbs)
+
+// The component is deprecated in this dataset. (FlatBuffers' own `deprecated` would remove the field from the code.)
+// On a value of an enum of enums.fbs: the value is deprecated, with this deprecation message.
+attribute "pgm_deprecated";
+
+// Enums (enums.fbs)
+
+// The members of this enum are appended to those of the named enum. A FlatBuffers enum cannot have two members with
+// the same value, but an enum of the C++ core can (e.g. ControlSide).
+attribute "pgm_extends";
+
+// Error codes (error_codes.fbs)
+
+// Number of bits per level of the error code hierarchy (on enum ErrorCode itself).
+attribute "pgm_level_n_bits";
+// The name of the exception type of the error code in the bindings (Python, Java, Kotlin, ...).
+attribute "pgm_user_type";
+// The C++ API does not expose this error code, but its nearest public base error code.
+attribute "pgm_private";
+// The error code that the C API reports for an exception of the C++ core (values of enum CoreException).
+attribute "pgm_error_code";

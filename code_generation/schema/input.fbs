@@ -1,0 +1,785 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+// Attribute classes of the input dataset: one table per class (two for a class templated on the symmetry).
+// - (pgm_base: "X"): derives from attribute class X. FlatBuffers has no inheritance, so a table first repeats every
+//   field of X (including those X inherits), then lists its own; code_gen.py checks that the repeated fields equal
+//   those of X. The generated code of flatc thus has every attribute of a class.
+// - (pgm_template): templated on the symmetry. Such a class X is two tables, SymX and AsymX, with the same fields;
+//   an attribute that is float64 in SymX and ThreePhase in AsymX is a RealValue<sym>.
+// - Each field is an attribute; its /// comment is its description. Its C++ type follows from the FlatBuffers type
+//   or from (pgm_cpp_type), see pgm_attributes.fbs. An enum of the C++ core is the enum of enums.fbs; an IntS that
+//   holds 0 or 1 (e.g. a status) is a bool; ThreePhase is a RealValue<asymmetric_t>.
+// - union AttributeClass at the end orders the classes. Every table of this namespace must be listed there.
+// - An attribute other than the id is optional (= null): absent means "not specified", as na_IntS, na_IntID and NaN
+//   in the C API.
+
+include "enums.fbs";
+include "pgm_attributes.fbs";
+
+namespace power_grid_model.input;
+
+table BaseInput {
+  /// ID of the object
+  id: int32;
+}
+
+table NodeInput (pgm_base: "BaseInput") {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // own attributes
+  /// rated line-line voltage
+  u_rated: float64 = null;
+}
+
+table BranchInput (pgm_base: "BaseInput") {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // own attributes
+  /// node IDs to which this branch is connected at both sides
+  from_node: int32 = null;
+  /// node IDs to which this branch is connected at both sides
+  to_node: int32 = null;
+  /// whether the branch is connected at each side
+  from_status: bool = null;
+  /// whether the branch is connected at each side
+  to_status: bool = null;
+}
+
+table Branch3Input (pgm_base: "BaseInput") {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // own attributes
+  /// node IDs to which this branch3 is connected at three sides
+  node_1: int32 = null;
+  /// node IDs to which this branch3 is connected at three sides
+  node_2: int32 = null;
+  /// node IDs to which this branch3 is connected at three sides
+  node_3: int32 = null;
+  /// whether the branch is connected at each side
+  status_1: bool = null;
+  /// whether the branch is connected at each side
+  status_2: bool = null;
+  /// whether the branch is connected at each side
+  status_3: bool = null;
+}
+
+table SensorInput (pgm_base: "BaseInput") {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // own attributes
+  /// ID of the measured object
+  measured_object: int32 = null;
+}
+
+table ApplianceInput (pgm_base: "BaseInput") {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // own attributes
+  /// node ID to which this appliance is connected
+  node: int32 = null;
+  /// whether the appliance is connected
+  status: bool = null;
+}
+
+table LineInput (pgm_base: "BranchInput") {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // inherited from BranchInput
+  /// node IDs to which this branch is connected at both sides
+  from_node: int32 = null;
+  /// node IDs to which this branch is connected at both sides
+  to_node: int32 = null;
+  /// whether the branch is connected at each side
+  from_status: bool = null;
+  /// whether the branch is connected at each side
+  to_status: bool = null;
+  // own attributes
+  /// positive sequence parameters
+  r1: float64 = null;
+  /// positive sequence parameters
+  x1: float64 = null;
+  /// positive sequence parameters
+  c1: float64 = null;
+  /// positive sequence parameters
+  tan1: float64 = null;
+  /// zero sequence parameters
+  r0: float64 = null;
+  /// zero sequence parameters
+  x0: float64 = null;
+  /// zero sequence parameters
+  c0: float64 = null;
+  /// zero sequence parameters
+  tan0: float64 = null;
+  /// rated current
+  i_n: float64 = null;
+}
+
+table AsymLineInput (pgm_base: "BranchInput") {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // inherited from BranchInput
+  /// node IDs to which this branch is connected at both sides
+  from_node: int32 = null;
+  /// node IDs to which this branch is connected at both sides
+  to_node: int32 = null;
+  /// whether the branch is connected at each side
+  from_status: bool = null;
+  /// whether the branch is connected at each side
+  to_status: bool = null;
+  // own attributes
+  /// Lower triangle matrix values for R, X and C matrices
+  r_aa: float64 = null;
+  /// Lower triangle matrix values for R, X and C matrices
+  r_ba: float64 = null;
+  /// Lower triangle matrix values for R, X and C matrices
+  r_bb: float64 = null;
+  /// Lower triangle matrix values for R, X and C matrices
+  r_ca: float64 = null;
+  /// Lower triangle matrix values for R, X and C matrices
+  r_cb: float64 = null;
+  /// Lower triangle matrix values for R, X and C matrices
+  r_cc: float64 = null;
+  /// Lower triangle matrix values for R, X and C matrices
+  r_na: float64 = null;
+  /// Lower triangle matrix values for R, X and C matrices
+  r_nb: float64 = null;
+  /// Lower triangle matrix values for R, X and C matrices
+  r_nc: float64 = null;
+  /// Lower triangle matrix values for R, X and C matrices
+  r_nn: float64 = null;
+  /// Lower triangle matrix values for R, X and C matrices
+  x_aa: float64 = null;
+  /// Lower triangle matrix values for R, X and C matrices
+  x_ba: float64 = null;
+  /// Lower triangle matrix values for R, X and C matrices
+  x_bb: float64 = null;
+  /// Lower triangle matrix values for R, X and C matrices
+  x_ca: float64 = null;
+  /// Lower triangle matrix values for R, X and C matrices
+  x_cb: float64 = null;
+  /// Lower triangle matrix values for R, X and C matrices
+  x_cc: float64 = null;
+  /// Lower triangle matrix values for R, X and C matrices
+  x_na: float64 = null;
+  /// Lower triangle matrix values for R, X and C matrices
+  x_nb: float64 = null;
+  /// Lower triangle matrix values for R, X and C matrices
+  x_nc: float64 = null;
+  /// Lower triangle matrix values for R, X and C matrices
+  x_nn: float64 = null;
+  /// Lower triangle matrix values for R, X and C matrices
+  c_aa: float64 = null;
+  /// Lower triangle matrix values for R, X and C matrices
+  c_ba: float64 = null;
+  /// Lower triangle matrix values for R, X and C matrices
+  c_bb: float64 = null;
+  /// Lower triangle matrix values for R, X and C matrices
+  c_ca: float64 = null;
+  /// Lower triangle matrix values for R, X and C matrices
+  c_cb: float64 = null;
+  /// Lower triangle matrix values for R, X and C matrices
+  c_cc: float64 = null;
+  /// Lower triangle matrix values for R, X and C matrices
+  c0: float64 = null;
+  /// Lower triangle matrix values for R, X and C matrices
+  c1: float64 = null;
+  /// rated current
+  i_n: float64 = null;
+}
+
+table GenericBranchInput (pgm_base: "BranchInput") {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // inherited from BranchInput
+  /// node IDs to which this branch is connected at both sides
+  from_node: int32 = null;
+  /// node IDs to which this branch is connected at both sides
+  to_node: int32 = null;
+  /// whether the branch is connected at each side
+  from_status: bool = null;
+  /// whether the branch is connected at each side
+  to_status: bool = null;
+  // own attributes
+  /// positive sequence parameters
+  r1: float64 = null;
+  /// positive sequence parameters
+  x1: float64 = null;
+  /// positive sequence parameters
+  g1: float64 = null;
+  /// positive sequence parameters
+  b1: float64 = null;
+  /// off-nominal ratio, default = 1.0
+  k: float64 = null;
+  /// angle shift in radian
+  theta: float64 = null;
+  /// rated power for calculation of loading (optional)
+  sn: float64 = null;
+}
+
+table LinkInput (pgm_base: "BranchInput") {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // inherited from BranchInput
+  /// node IDs to which this branch is connected at both sides
+  from_node: int32 = null;
+  /// node IDs to which this branch is connected at both sides
+  to_node: int32 = null;
+  /// whether the branch is connected at each side
+  from_status: bool = null;
+  /// whether the branch is connected at each side
+  to_status: bool = null;
+}
+
+table TransformerInput (pgm_base: "BranchInput") {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // inherited from BranchInput
+  /// node IDs to which this branch is connected at both sides
+  from_node: int32 = null;
+  /// node IDs to which this branch is connected at both sides
+  to_node: int32 = null;
+  /// whether the branch is connected at each side
+  from_status: bool = null;
+  /// whether the branch is connected at each side
+  to_status: bool = null;
+  // own attributes
+  /// rated voltage at both side
+  u1: float64 = null;
+  /// rated voltage at both side
+  u2: float64 = null;
+  /// rated power
+  sn: float64 = null;
+  /// short circuit and open testing parameters
+  uk: float64 = null;
+  /// short circuit and open testing parameters
+  pk: float64 = null;
+  /// short circuit and open testing parameters
+  i0: float64 = null;
+  /// short circuit and open testing parameters
+  p0: float64 = null;
+  /// short circuit and open testing parameters
+  i0_zero_sequence: float64 = null;
+  /// short circuit and open testing parameters
+  p0_zero_sequence: float64 = null;
+  /// winding type at each side
+  winding_from: WindingType = null;
+  /// winding type at each side
+  winding_to: WindingType = null;
+  /// clock number
+  clock: int8 = null;
+  /// side of tap changer
+  tap_side: BranchSide = null;
+  /// tap changer parameters
+  tap_pos: int8 = null;
+  /// tap changer parameters
+  tap_min: int8 = null;
+  /// tap changer parameters
+  tap_max: int8 = null;
+  /// tap changer parameters
+  tap_nom: int8 = null;
+  /// size of each tap
+  tap_size: float64 = null;
+  /// tap dependent short circuit parameters
+  uk_min: float64 = null;
+  /// tap dependent short circuit parameters
+  uk_max: float64 = null;
+  /// tap dependent short circuit parameters
+  pk_min: float64 = null;
+  /// tap dependent short circuit parameters
+  pk_max: float64 = null;
+  /// grounding information
+  r_grounding_from: float64 = null;
+  /// grounding information
+  x_grounding_from: float64 = null;
+  /// grounding information
+  r_grounding_to: float64 = null;
+  /// grounding information
+  x_grounding_to: float64 = null;
+}
+
+table ThreeWindingTransformerInput (pgm_base: "Branch3Input") {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // inherited from Branch3Input
+  /// node IDs to which this branch3 is connected at three sides
+  node_1: int32 = null;
+  /// node IDs to which this branch3 is connected at three sides
+  node_2: int32 = null;
+  /// node IDs to which this branch3 is connected at three sides
+  node_3: int32 = null;
+  /// whether the branch is connected at each side
+  status_1: bool = null;
+  /// whether the branch is connected at each side
+  status_2: bool = null;
+  /// whether the branch is connected at each side
+  status_3: bool = null;
+  // own attributes
+  /// rated voltage at three sides
+  u1: float64 = null;
+  /// rated voltage at three sides
+  u2: float64 = null;
+  /// rated voltage at three sides
+  u3: float64 = null;
+  /// rated power at each side
+  sn_1: float64 = null;
+  /// rated power at each side
+  sn_2: float64 = null;
+  /// rated power at each side
+  sn_3: float64 = null;
+  /// short circuit and open testing parameters
+  uk_12: float64 = null;
+  /// short circuit and open testing parameters
+  uk_13: float64 = null;
+  /// short circuit and open testing parameters
+  uk_23: float64 = null;
+  /// short circuit and open testing parameters
+  pk_12: float64 = null;
+  /// short circuit and open testing parameters
+  pk_13: float64 = null;
+  /// short circuit and open testing parameters
+  pk_23: float64 = null;
+  /// short circuit and open testing parameters
+  i0: float64 = null;
+  /// short circuit and open testing parameters
+  p0: float64 = null;
+  /// winding type at each side
+  winding_1: WindingType = null;
+  /// winding type at each side
+  winding_2: WindingType = null;
+  /// winding type at each side
+  winding_3: WindingType = null;
+  /// clock numbers
+  clock_12: int8 = null;
+  /// clock numbers
+  clock_13: int8 = null;
+  /// side of tap changer
+  tap_side: Branch3Side = null;
+  /// tap changer parameters
+  tap_pos: int8 = null;
+  /// tap changer parameters
+  tap_min: int8 = null;
+  /// tap changer parameters
+  tap_max: int8 = null;
+  /// tap changer parameters
+  tap_nom: int8 = null;
+  /// size of each tap
+  tap_size: float64 = null;
+  /// tap dependent short circuit parameters
+  uk_12_min: float64 = null;
+  /// tap dependent short circuit parameters
+  uk_12_max: float64 = null;
+  /// tap dependent short circuit parameters
+  uk_13_min: float64 = null;
+  /// tap dependent short circuit parameters
+  uk_13_max: float64 = null;
+  /// tap dependent short circuit parameters
+  uk_23_min: float64 = null;
+  /// tap dependent short circuit parameters
+  uk_23_max: float64 = null;
+  /// tap dependent short circuit parameters
+  pk_12_min: float64 = null;
+  /// tap dependent short circuit parameters
+  pk_12_max: float64 = null;
+  /// tap dependent short circuit parameters
+  pk_13_min: float64 = null;
+  /// tap dependent short circuit parameters
+  pk_13_max: float64 = null;
+  /// tap dependent short circuit parameters
+  pk_23_min: float64 = null;
+  /// tap dependent short circuit parameters
+  pk_23_max: float64 = null;
+  /// grounding information
+  r_grounding_1: float64 = null;
+  /// grounding information
+  x_grounding_1: float64 = null;
+  /// grounding information
+  r_grounding_2: float64 = null;
+  /// grounding information
+  x_grounding_2: float64 = null;
+  /// grounding information
+  r_grounding_3: float64 = null;
+  /// grounding information
+  x_grounding_3: float64 = null;
+}
+
+table GenericLoadGenInput (pgm_base: "ApplianceInput") {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // inherited from ApplianceInput
+  /// node ID to which this appliance is connected
+  node: int32 = null;
+  /// whether the appliance is connected
+  status: bool = null;
+  // own attributes
+  /// type of the load_gen
+  type: LoadGenType = null;
+}
+
+table SymLoadGenInput (pgm_base: "GenericLoadGenInput", pgm_template) {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // inherited from ApplianceInput
+  /// node ID to which this appliance is connected
+  node: int32 = null;
+  /// whether the appliance is connected
+  status: bool = null;
+  // inherited from GenericLoadGenInput
+  /// type of the load_gen
+  type: LoadGenType = null;
+  // own attributes
+  /// specified active/reactive power
+  p_specified: float64 = null;
+  /// specified active/reactive power
+  q_specified: float64 = null;
+}
+
+table AsymLoadGenInput (pgm_base: "GenericLoadGenInput", pgm_template) {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // inherited from ApplianceInput
+  /// node ID to which this appliance is connected
+  node: int32 = null;
+  /// whether the appliance is connected
+  status: bool = null;
+  // inherited from GenericLoadGenInput
+  /// type of the load_gen
+  type: LoadGenType = null;
+  // own attributes
+  /// specified active/reactive power
+  p_specified: ThreePhase;
+  /// specified active/reactive power
+  q_specified: ThreePhase;
+}
+
+table ShuntInput (pgm_base: "ApplianceInput") {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // inherited from ApplianceInput
+  /// node ID to which this appliance is connected
+  node: int32 = null;
+  /// whether the appliance is connected
+  status: bool = null;
+  // own attributes
+  /// positive sequence admittance
+  g1: float64 = null;
+  /// positive sequence admittance
+  b1: float64 = null;
+  /// zero sequence admittance
+  g0: float64 = null;
+  /// zero sequence admittance
+  b0: float64 = null;
+}
+
+table SourceInput (pgm_base: "ApplianceInput") {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // inherited from ApplianceInput
+  /// node ID to which this appliance is connected
+  node: int32 = null;
+  /// whether the appliance is connected
+  status: bool = null;
+  // own attributes
+  /// reference voltage
+  u_ref: float64 = null;
+  /// reference voltage
+  u_ref_angle: float64 = null;
+  /// short circuit capacity
+  sk: float64 = null;
+  /// short circuit capacity
+  rx_ratio: float64 = null;
+  /// short circuit capacity
+  z01_ratio: float64 = null;
+}
+
+table GenericVoltageSensorInput (pgm_base: "SensorInput") {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // inherited from SensorInput
+  /// ID of the measured object
+  measured_object: int32 = null;
+  // own attributes
+  /// sigma of error margin of voltage measurement
+  u_sigma: float64 = null;
+}
+
+table SymVoltageSensorInput (pgm_base: "GenericVoltageSensorInput", pgm_template) {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // inherited from SensorInput
+  /// ID of the measured object
+  measured_object: int32 = null;
+  // inherited from GenericVoltageSensorInput
+  /// sigma of error margin of voltage measurement
+  u_sigma: float64 = null;
+  // own attributes
+  /// measured voltage magnitude and angle
+  u_measured: float64 = null;
+  /// measured voltage magnitude and angle
+  u_angle_measured: float64 = null;
+}
+
+table AsymVoltageSensorInput (pgm_base: "GenericVoltageSensorInput", pgm_template) {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // inherited from SensorInput
+  /// ID of the measured object
+  measured_object: int32 = null;
+  // inherited from GenericVoltageSensorInput
+  /// sigma of error margin of voltage measurement
+  u_sigma: float64 = null;
+  // own attributes
+  /// measured voltage magnitude and angle
+  u_measured: ThreePhase;
+  /// measured voltage magnitude and angle
+  u_angle_measured: ThreePhase;
+}
+
+table GenericPowerSensorInput (pgm_base: "SensorInput") {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // inherited from SensorInput
+  /// ID of the measured object
+  measured_object: int32 = null;
+  // own attributes
+  /// type of measured terminal
+  measured_terminal_type: MeasuredTerminalType = null;
+  /// sigma of error margin of apparent power measurement
+  power_sigma: float64 = null;
+}
+
+table SymPowerSensorInput (pgm_base: "GenericPowerSensorInput", pgm_template) {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // inherited from SensorInput
+  /// ID of the measured object
+  measured_object: int32 = null;
+  // inherited from GenericPowerSensorInput
+  /// type of measured terminal
+  measured_terminal_type: MeasuredTerminalType = null;
+  /// sigma of error margin of apparent power measurement
+  power_sigma: float64 = null;
+  // own attributes
+  /// measured active/reactive power
+  p_measured: float64 = null;
+  /// measured active/reactive power
+  q_measured: float64 = null;
+  /// sigma of error margin of active/reactive power measurement
+  p_sigma: float64 = null;
+  /// sigma of error margin of active/reactive power measurement
+  q_sigma: float64 = null;
+}
+
+table AsymPowerSensorInput (pgm_base: "GenericPowerSensorInput", pgm_template) {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // inherited from SensorInput
+  /// ID of the measured object
+  measured_object: int32 = null;
+  // inherited from GenericPowerSensorInput
+  /// type of measured terminal
+  measured_terminal_type: MeasuredTerminalType = null;
+  /// sigma of error margin of apparent power measurement
+  power_sigma: float64 = null;
+  // own attributes
+  /// measured active/reactive power
+  p_measured: ThreePhase;
+  /// measured active/reactive power
+  q_measured: ThreePhase;
+  /// sigma of error margin of active/reactive power measurement
+  p_sigma: ThreePhase;
+  /// sigma of error margin of active/reactive power measurement
+  q_sigma: ThreePhase;
+}
+
+table FaultInput (pgm_base: "BaseInput") {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // own attributes
+  /// whether the appliance is connected
+  status: bool = null;
+  /// type of the fault
+  fault_type: FaultType = null;
+  /// phase(s) of the fault
+  fault_phase: FaultPhase = null;
+  /// ID of the faulty object
+  fault_object: int32 = null;
+  /// short circuit impedance
+  r_f: float64 = null;
+  /// short circuit impedance
+  x_f: float64 = null;
+}
+
+table RegulatorInput (pgm_base: "BaseInput") {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // own attributes
+  /// ID of the regulated object
+  regulated_object: int32 = null;
+  /// regulator enabled
+  status: bool = null;
+}
+
+table TransformerTapRegulatorInput (pgm_base: "RegulatorInput") {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // inherited from RegulatorInput
+  /// ID of the regulated object
+  regulated_object: int32 = null;
+  /// regulator enabled
+  status: bool = null;
+  // own attributes
+  /// control side of the (three winding) transformer
+  // int8: the FlatBuffers enum ControlSide lacks the members of ControlSideBranch3, see enums.fbs
+  control_side: int8 = null (pgm_cpp_type: "ControlSide");
+  /// voltage setpoint
+  u_set: float64 = null;
+  /// voltage bandwidth
+  u_band: float64 = null;
+  /// line drop compensation resistance
+  line_drop_compensation_r: float64 = null;
+  /// line drop compensation reactance
+  line_drop_compensation_x: float64 = null;
+}
+
+table VoltageRegulatorInput (pgm_base: "RegulatorInput") {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // inherited from RegulatorInput
+  /// ID of the regulated object
+  regulated_object: int32 = null;
+  /// regulator enabled
+  status: bool = null;
+  // own attributes
+  /// reference voltage
+  u_ref: float64 = null;
+  /// reactive power limits
+  q_min: float64 = null;
+  /// reactive power limits
+  q_max: float64 = null;
+}
+
+table GenericCurrentSensorInput (pgm_base: "SensorInput") {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // inherited from SensorInput
+  /// ID of the measured object
+  measured_object: int32 = null;
+  // own attributes
+  /// type of measured terminal
+  measured_terminal_type: MeasuredTerminalType = null;
+  /// type of angle measurement
+  angle_measurement_type: AngleMeasurementType = null;
+  /// sigma of error margin of current (angle) measurement
+  i_sigma: float64 = null;
+  /// sigma of error margin of current (angle) measurement
+  i_angle_sigma: float64 = null;
+}
+
+table SymCurrentSensorInput (pgm_base: "GenericCurrentSensorInput", pgm_template) {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // inherited from SensorInput
+  /// ID of the measured object
+  measured_object: int32 = null;
+  // inherited from GenericCurrentSensorInput
+  /// type of measured terminal
+  measured_terminal_type: MeasuredTerminalType = null;
+  /// type of angle measurement
+  angle_measurement_type: AngleMeasurementType = null;
+  /// sigma of error margin of current (angle) measurement
+  i_sigma: float64 = null;
+  /// sigma of error margin of current (angle) measurement
+  i_angle_sigma: float64 = null;
+  // own attributes
+  /// measured current and current angle
+  i_measured: float64 = null;
+  /// measured current and current angle
+  i_angle_measured: float64 = null;
+}
+
+table AsymCurrentSensorInput (pgm_base: "GenericCurrentSensorInput", pgm_template) {
+  // inherited from BaseInput
+  /// ID of the object
+  id: int32;
+  // inherited from SensorInput
+  /// ID of the measured object
+  measured_object: int32 = null;
+  // inherited from GenericCurrentSensorInput
+  /// type of measured terminal
+  measured_terminal_type: MeasuredTerminalType = null;
+  /// type of angle measurement
+  angle_measurement_type: AngleMeasurementType = null;
+  /// sigma of error margin of current (angle) measurement
+  i_sigma: float64 = null;
+  /// sigma of error margin of current (angle) measurement
+  i_angle_sigma: float64 = null;
+  // own attributes
+  /// measured current and current angle
+  i_measured: ThreePhase;
+  /// measured current and current angle
+  i_angle_measured: ThreePhase;
+}
+
+/// The attribute classes of this dataset, in the order in which they are generated.
+union AttributeClass {
+  BaseInput,
+  NodeInput,
+  BranchInput,
+  Branch3Input,
+  SensorInput,
+  ApplianceInput,
+  LineInput,
+  AsymLineInput,
+  GenericBranchInput,
+  LinkInput,
+  TransformerInput,
+  ThreeWindingTransformerInput,
+  GenericLoadGenInput,
+  SymLoadGenInput,
+  AsymLoadGenInput,
+  ShuntInput,
+  SourceInput,
+  GenericVoltageSensorInput,
+  SymVoltageSensorInput,
+  AsymVoltageSensorInput,
+  GenericPowerSensorInput,
+  SymPowerSensorInput,
+  AsymPowerSensorInput,
+  FaultInput,
+  RegulatorInput,
+  TransformerTapRegulatorInput,
+  VoltageRegulatorInput,
+  GenericCurrentSensorInput,
+  SymCurrentSensorInput,
+  AsymCurrentSensorInput,
+}

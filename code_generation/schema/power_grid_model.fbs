@@ -1,0 +1,13 @@
+// SPDX-FileCopyrightText: Contributors to the Power Grid Model project <powergridmodel@lfenergy.org>
+//
+// SPDX-License-Identifier: MPL-2.0
+
+// The power-grid-model schema: the source of truth of the code generation. See code_generation/README.md.
+
+include "dataset_definitions.fbs";
+include "enums.fbs";
+include "error_codes.fbs";
+
+// Only for the native code generators of flatc (code_gen.py --native): a DatasetDefinitions buffer holds data of all
+// datasets. The JSON schema generator needs a root type.
+root_type power_grid_model.DatasetDefinitions;

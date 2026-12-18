@@ -27,12 +27,12 @@ class Frontend:
 
 def _frontends() -> dict[str, Frontend]:
     # imported lazily, so that the dependencies of one frontend are not needed to run another
-    from frontends import json_frontend  # noqa: PLC0415
+    from frontends import flatbuffers_frontend  # noqa: PLC0415
 
-    return {frontend.name: frontend for frontend in (json_frontend.FRONTEND,)}
+    return {frontend.name: frontend for frontend in (flatbuffers_frontend.FRONTEND,)}
 
 
-DEFAULT_FRONTEND = "json"
+DEFAULT_FRONTEND = "flatbuffers"
 
 
 def get_frontend(name: str) -> Frontend:

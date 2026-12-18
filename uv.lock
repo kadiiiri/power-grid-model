@@ -671,6 +671,15 @@ wheels = [
 ]
 
 [[package]]
+name = "flatbuffers"
+version = "26.12.11"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/16/5e/b88b67bff5f878109d34db3b2c01054aea23d1934524e618ea57e546ff13/flatbuffers-26.12.11.tar.gz", hash = "sha256:9b2ec241bf7e98b82efd06f422308af4a47e5dbe920997caa4debc7318d532ca", size = 25925, upload-time = "2026-12-12T03:56:22.95Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e6/7f/bcc7654037a71c703a330be75a85a76b0b548c8d0edbfe092a662d268724/flatbuffers-26.12.11-py3-none-any.whl", hash = "sha256:d66fbef33012bcb895eed8254f91ced8c3d5ef4ed6019ae3fe96195edd53e6b3", size = 30962, upload-time = "2026-12-12T03:56:21.984Z" },
+]
+
+[[package]]
 name = "gersemi"
 version = "0.29.2"
 source = { registry = "https://pypi.org/simple" }
@@ -1704,6 +1713,7 @@ dependencies = [
 [package.dev-dependencies]
 code-generation = [
     { name = "dataclasses-json" },
+    { name = "flatbuffers" },
     { name = "jinja2" },
 ]
 dev = [
@@ -1756,6 +1766,7 @@ requires-dist = [{ name = "numpy", specifier = ">=2.0.0" }]
 [package.metadata.requires-dev]
 code-generation = [
     { name = "dataclasses-json" },
+    { name = "flatbuffers", specifier = ">=25" },
     { name = "jinja2" },
 ]
 dev = [

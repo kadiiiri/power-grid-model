@@ -67,7 +67,15 @@ jobs:
 
       - name: Check generated code
         if: success()
+        env:
+          FLATC_VERSION: "26.12.11"
         run: |
+          # the FlatBuffers compiler reads the schema in code_generation/schema
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/flatc.zip" \
+            "https://github.com/google/flatbuffers/releases/download/v${FLATC_VERSION}/Linux.flatc.binary.g%2B%2B-13.zip"
+          unzip -q -o "$RUNNER_TEMP/flatc.zip" -d "$RUNNER_TEMP/flatc"
+          export FLATC="$RUNNER_TEMP/flatc/flatc"
+          "$FLATC" --version
           uv sync --locked --group code-generation
           uv run --frozen code_generation/code_gen.py
           if [ -n "$(git status --porcelain)" ]; then
