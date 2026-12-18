@@ -15,10 +15,13 @@ from typing import Any
 from meta_data import (
     AttributeClass,
     DatasetMetaData,
+    EnumData,
     ErrorCodeData,
     ExceptionMappingData,
     SchemaModel,
 )
+
+NA_INT_S = -128  # na_IntS: the "not available" value of an IntS (and of the enums stored as IntS)
 
 
 def _data_type_nan(data_type: str):
@@ -176,6 +179,157 @@ def _resolve_attribute_classes(dataset: DatasetMetaData) -> DatasetMetaData:
     return dataset
 
 
+def _pascal_case(name: str) -> str:
+    return "".join(word[:1].upper() + word[1:] for word in name.split("_") if word)
+
+
+@dataclass
+class ResolvedAttribute:
+    """An attribute of a component in one dataset, with its type resolved for the symmetry of that dataset."""
+
+    name: str
+    data_type: str  # C++ type, e.g. "RealValue<sym>"
+    description: str
+    # language-neutral kind of value: "id" (int32), "int8", "boolean" (int8 0/1), "double",
+    # "three_phase" (3 doubles) or "enum" (int8, see enum)
+    kind: str
+    enum: EnumData | None = None
+
+
+@dataclass
+class ResolvedComponent:
+    """A component as it appears in one dataset, e.g. sym_load in input."""
+
+    name: str  # e.g. "sym_load"
+    dataset: str  # e.g. "input", "sym_output"
+    group: str  # "input", "update" or "output": the datasets that share a namespace in the generated code
+    type_name: str  # PascalCase name of the generated type, e.g. "SymLoad", "SymLoadUpdate", "SymLoadOutput"
+    class_name: str  # the attribute class of the C++ core, e.g. "LoadGenInput"
+    symmetric: bool | None  # None if the attribute class does not depend on the symmetry
+    deprecated: bool
+    attributes: list[ResolvedAttribute]
+
+
+@dataclass
+class ResolvedDataset:
+    name: str  # e.g. "input", "sym_output"
+    group: str
+    type_name: str  # e.g. "InputDataset", "SymOutputDataset"
+    components: list[ResolvedComponent]
+
+
+# naming of the generated types per dataset: (group, suffix of the component types)
+_DATASET_NAMING = {
+    "input": ("input", ""),
+    "update": ("update", "Update"),
+    "sym_output": ("output", "Output"),
+    "asym_output": ("output", "AsymOutput"),
+    "sc_output": ("output", "ShortCircuitOutput"),
+}
+
+
+# kind of value of the data types that do not depend on the symmetry or the attribute
+_FIXED_KINDS = {
+    "ID": "id",
+    "double": "double",
+    "RealValue<symmetric_t>": "double",
+    "RealValue<asymmetric_t>": "three_phase",
+}
+
+
+def _attribute_kind(data_type: str, symmetric: bool | None, boolean: bool, enums: dict[str, EnumData]) -> str:
+    if data_type in _FIXED_KINDS:
+        return _FIXED_KINDS[data_type]
+    if data_type == "IntS":
+        return "boolean" if boolean else "int8"
+    if data_type == "RealValue<sym>":
+        if symmetric is None:
+            raise ValueError("RealValue<sym> is only allowed in an attribute class that is templated on the symmetry")
+        return "double" if symmetric else "three_phase"
+    if data_type in enums:
+        return "enum"
+    raise ValueError(f"Unknown data type '{data_type}': declare it as an enum or map it in model.py")
+
+
+def _validate_enums(enums: list[EnumData]) -> dict[str, EnumData]:
+    by_name: dict[str, EnumData] = {}
+    for enum in enums:
+        if enum.name in by_name:
+            raise ValueError(f"Duplicate enum '{enum.name}'")
+        names = Counter(value.name for value in enum.values)
+        if duplicates := [name for name, count in names.items() if count > 1]:
+            raise ValueError(f"Enum '{enum.name}' has duplicate values {duplicates}")
+        for value in enum.values:
+            if not -128 <= value.value <= 127:  # noqa: PLR2004
+                raise ValueError(f"Value {value.value} of '{enum.name}.{value.name}' does not fit in an IntS")
+        by_name[enum.name] = enum
+    return by_name
+
+
+def _resolve_components(
+    schema: SchemaModel, all_classes: dict[str, AttributeClass], enums: dict[str, EnumData]
+) -> list[ResolvedDataset]:
+    datasets = []
+    for dataset in schema.dataset_maps.all_datasets:
+        for prefix in ["sym_", "asym_"] if dataset.is_template else [""]:
+            dataset_name = f"{prefix}{dataset.name}"
+            group, suffix = _DATASET_NAMING.get(dataset_name, (dataset_name, _pascal_case(dataset_name)))
+            components = []
+            for component in dataset.components:
+                class_def = all_classes[component.class_name]
+                assert class_def.full_attributes is not None  # noqa: S101
+                for component_name in component.names:
+                    symmetric: bool | None = None
+                    if class_def.is_template:
+                        # a templated class gets its symmetry from the dataset (sym_output) or the component (sym_load)
+                        symmetry_prefix = prefix or next(
+                            (p for p in ("sym_", "asym_") if component_name.startswith(p)), None
+                        )
+                        if symmetry_prefix is None:
+                            raise ValueError(
+                                f"Component '{component_name}' of the templated class '{class_def.name}' in "
+                                f"dataset '{dataset_name}' must start with sym_ or asym_"
+                            )
+                        symmetric = symmetry_prefix == "sym_"
+                    attributes = [
+                        ResolvedAttribute(
+                            name=str(attribute.names),
+                            data_type=attribute.data_type,
+                            description=attribute.description,
+                            kind=_attribute_kind(attribute.data_type, symmetric, attribute.boolean, enums),
+                            enum=enums.get(attribute.data_type),
+                        )
+                        for attribute in class_def.full_attributes
+                    ]
+                    for attribute in class_def.full_attributes:
+                        if attribute.boolean and attribute.data_type != "IntS":
+                            raise ValueError(f"Boolean attribute '{attribute.names}' must be an IntS")
+                    components.append(
+                        ResolvedComponent(
+                            name=component_name,
+                            dataset=dataset_name,
+                            group=group,
+                            type_name=f"{_pascal_case(component_name)}{suffix}",
+                            class_name=class_def.name,
+                            symmetric=symmetric,
+                            deprecated=component.deprecated,
+                            attributes=attributes,
+                        )
+                    )
+            datasets.append(
+                ResolvedDataset(
+                    name=dataset_name,
+                    group=group,
+                    type_name=f"{_pascal_case(dataset_name)}Dataset",
+                    components=components,
+                )
+            )
+    type_names = Counter(f"{dataset.group}.{c.type_name}" for dataset in datasets for c in dataset.components)
+    if duplicates := [name for name, count in type_names.items() if count > 1]:
+        raise ValueError(f"Several components would generate the same type: {duplicates}")
+    return datasets
+
+
 @dataclass
 class ResolvedModel:
     """The validated SchemaModel, together with the template context of every kind of generated file."""
@@ -184,19 +338,32 @@ class ResolvedModel:
     attribute_datasets: list[DatasetMetaData]
     dataset_class_maps: dict[str, Any]
     error_codes: dict[str, Any]
+    enums: list[EnumData]
+    datasets: list[ResolvedDataset]
 
     def contexts(self, kind: str) -> list[tuple[str, dict[str, Any]]]:
         """Return (name, template context) for every file of the given kind that has to be generated."""
-        if kind == "attribute_classes":
-            return [
+        contexts = {
+            "attribute_classes": lambda: [
                 (dataset.name, {"classes": dataset.classes, "name": dataset.name})
                 for dataset in self.attribute_datasets
-            ]
-        if kind == "dataset_class_maps":
-            return [(self.schema.dataset_maps_name, self.dataset_class_maps)]
-        if kind == "error_codes":
-            return [(self.schema.error_codes_name, self.error_codes)]
-        raise ValueError(f"Unknown kind of generated file: {kind}")
+            ],
+            "dataset_class_maps": lambda: [(self.schema.dataset_maps_name, self.dataset_class_maps)],
+            "error_codes": lambda: [(self.schema.error_codes_name, self.error_codes)],
+            "enums": lambda: [(enum.name, {"enum": enum, "na_value": NA_INT_S}) for enum in self.enums],
+            "components": lambda: [
+                (f"{component.group}/{component.type_name}", {"component": component, "na_value": NA_INT_S})
+                for dataset in self.datasets
+                for component in dataset.components
+            ],
+            "datasets": lambda: [
+                (f"{dataset.group}/{dataset.type_name}", {"dataset": dataset}) for dataset in self.datasets
+            ],
+            "model": lambda: [("model", {"enums": self.enums, "datasets": self.datasets, "na_value": NA_INT_S})],
+        }
+        if kind not in contexts:
+            raise ValueError(f"Unknown kind of generated file: {kind}")
+        return contexts[kind]()
 
 
 def _dataset_class_maps_context(schema: SchemaModel, all_classes: dict[str, AttributeClass]) -> dict[str, Any]:
@@ -264,9 +431,12 @@ def resolve(schema: SchemaModel) -> ResolvedModel:
             if attribute_class.name in all_classes:
                 raise ValueError(f"Attribute class '{attribute_class.name}' is declared in several datasets")
             all_classes[attribute_class.name] = attribute_class
+    enums = _validate_enums(schema.enums)
     return ResolvedModel(
         schema=schema,
         attribute_datasets=attribute_datasets,
         dataset_class_maps=_dataset_class_maps_context(schema, all_classes),
         error_codes=_error_codes_context(schema),
+        enums=list(enums.values()),
+        datasets=_resolve_components(schema, all_classes, enums),
     )

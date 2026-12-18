@@ -19,6 +19,7 @@ class Attribute(DataClassJsonMixin):
     data_type: str  # C++ spelling of the type in the PGM core, e.g. "double", "ID", "RealValue<sym>"
     names: str | list[str]  # a list is a shorthand for several attributes with the same type and description
     description: str
+    boolean: bool = False  # an IntS that holds 0 or 1, e.g. a status; generated as a boolean where a language has one
     nan_value: str | None = None  # derived by the model, frontends leave it empty
 
 
@@ -87,6 +88,28 @@ class ErrorCodeMetaData(DataClassJsonMixin):
 
 
 @dataclass
+class EnumValueData(DataClassJsonMixin):
+    name: str  # as in the public (Python) API, e.g. "const_power"
+    value: int  # the value in the C++ core; -128 (na_IntS) is the "not available" value
+    description: str | None = None
+    deprecated: str | None = None  # deprecation message
+
+
+@dataclass
+class EnumData(DataClassJsonMixin):
+    """An enumeration of the PGM core that is the data type of attributes, e.g. LoadGenType (stored as IntS)."""
+
+    name: str  # the C++ type name, which attributes use as their data_type
+    description: str
+    values: list[EnumValueData]
+
+
+@dataclass
+class AllEnumData(DataClassJsonMixin):
+    enums: list[EnumData]
+
+
+@dataclass
 class SchemaModel:
     """Everything the generated code is rendered from, as produced by a frontend.
 
@@ -96,6 +119,7 @@ class SchemaModel:
     attribute_datasets: list[DatasetMetaData]  # one generated attribute_classes file per entry
     dataset_maps: AllDatasetMapData
     error_codes: ErrorCodeMetaData
+    enums: list[EnumData] = field(default_factory=list)
     # names of the generated files, e.g. dataset_definitions.h and error_codes.h
     dataset_maps_name: str = "dataset_definitions"
     error_codes_name: str = "error_codes"

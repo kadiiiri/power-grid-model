@@ -7,7 +7,7 @@ SPDX-License-Identifier: MPL-2.0
 # Code generation
 
 Generates the code that describes the power-grid-model data model (attribute classes, datasets, components,
-attributes and error codes) for every language from one source of truth.
+attributes, enums and error codes) for every language from one source of truth.
 
 ```text
  schema sources          frontend            IR                   model.py              targets.py + templates/
@@ -51,24 +51,54 @@ uv run code_generation/code_gen.py --native java kotlin
 | `c`      | yes     | C API: `error_codes.h`, `dataset_definitions.h/.cpp`                             |
 | `cpp`    | yes     | C++ core attribute classes, meta data and static asserts; error codes; C++ tests |
 | `python` | yes     | `DatasetType`/`ComponentType`/`AttributeType`, error codes, Python tests         |
-| `java`   | no      | `ErrorCode`, exception hierarchy, `DatasetType`/`ComponentType`/`AttributeType`  |
+| `java`   | no      | data model in `org.lfenergy.pgm` (below); `ErrorCode`, exceptions, name enums    |
 | `kotlin` | no      | the same as Java, as idiomatic Kotlin                                            |
 | `rust`   | no      | `ErrorCode` (`#[repr(u32)]`), `DatasetType`/`ComponentType`/`AttributeType`      |
 
 The Java, Kotlin and Rust targets contain what a binding of the C API needs on top of the raw C functions, which can
 be generated from the C headers with the usual FFI tools (e.g. `jextract` for Java/Kotlin, `bindgen` for Rust).
 
+### The Java data model
+
+The `java` target generates the input, update and output classes of a Java API such as
+[power-grid-model-java](https://github.com/PowerGridModel/power-grid-model-java), for every component:
+
+| Package                       | Contents                                                                              |
+| ----------------------------- | ------------------------------------------------------------------------------------- |
+| `org.lfenergy.pgm.input`      | a record per component of `input` (`Node`, `Line`, `SymLoad`, ...) and `InputDataset` |
+| `org.lfenergy.pgm.update`     | `NodeUpdate`, `SymLoadUpdate`, ... and `UpdateDataset`                                |
+| `org.lfenergy.pgm.output`     | `<Component>Output`, `<Component>AsymOutput`, `<Component>ShortCircuitOutput`, and a  |
+|                               | dataset record for `sym_output`, `asym_output` and `sc_output`                        |
+| `org.lfenergy.pgm`            | the enums of the attributes (`LoadGenType`, `WindingType`, ...) and `ThreePhase`      |
+
+* Each record has the attributes of its attribute class, including the inherited ones, as camelCase fields, and
+  `DATASET` and `COMPONENT` constants with the names of the C API.
+* Types: `ID` is `int`, `IntS` is `byte` (or `boolean` for attributes marked `boolean`, e.g. `status`), `double` is
+  `double`, `RealValue<sym>` is `double` for a symmetric component and `ThreePhase` for an asymmetric one, and the
+  enums are Java enums with their native values (`-128`, not available, is `null`).
+* In input and update records every attribute except `id` may be `null`: not specified, or unchanged. Output
+  records use primitives.
+* A dataset record holds a list per component type and has a builder.
+
+The symmetry of a component of a templated class comes from its dataset (`sym_output`) or its name (`asym_load`).
+
 ### Adding a target
 
 1. Add templates below `templates/<target>/`. A template is rendered once per item of its *kind*:
    * `attribute_classes`: once per attribute dataset (`input`, `update`, `output`), with `classes` and `name`;
    * `dataset_class_maps`: once, with `all_map`, `deprecated_map` and `all_attributes`;
-   * `error_codes`: once, with `error_codes`, `error_code_categories`, `api_error_codes`, `user_types`, ...
-2. Register them in `targets.py`. The filters `pascal_case`, `upper_snake_case` and `string_literal(language)` are
-   available to all templates.
+   * `error_codes`: once, with `error_codes`, `error_code_categories`, `api_error_codes`, `user_types`, ...;
+   * `enums`: once per enum, with `enum`;
+   * `components`: once per component of every dataset, with `component` (attributes resolved for its symmetry);
+   * `datasets`: once per dataset (`input`, `sym_output`, ...), with `dataset`;
+   * `model`: once, with `enums` and `datasets`.
+2. Register them in `targets.py`. The filters `pascal_case`, `camel_case`, `upper_snake_case`, `plural`,
+   `string_literal(language)`, `java_identifier` and `javadoc` are available to all templates.
 
 ### Adding a frontend
 
 Write `frontends/<name>_frontend.py` with a `load() -> SchemaModel` function and a `FRONTEND` object, and register it
-in `frontends/__init__.py`. Order matters: the generated code lists everything in the order of the `SchemaModel`.
+in `frontends/__init__.py`. Besides the attribute classes, datasets and error codes, a schema declares the enums that
+attributes use as data type (with the names of the public Python API and the values of the C++ core) and which
+`IntS` attributes are booleans. Order matters: the generated code lists everything in the order of the `SchemaModel`.
 A new frontend is correct if `code_gen.py --frontend <name>` leaves the repository unchanged.

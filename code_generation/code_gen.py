@@ -35,6 +35,96 @@ def _upper_snake_case(name: str) -> str:
     return "_".join(word.upper() for word in _words(name))
 
 
+def _camel_case(name: str) -> str:
+    """snake_case -> camelCase, e.g. u_rated -> uRated."""
+    pascal = _pascal_case(name)
+    return pascal[:1].lower() + pascal[1:]
+
+
+def _plural(name: str) -> str:
+    """English plural of a (snake_case) name, e.g. node -> nodes, generic_branch -> generic_branches."""
+    if name.endswith(("s", "x", "ch", "sh")):
+        return f"{name}es"
+    return f"{name}s"
+
+
+_JAVA_KEYWORDS = frozenset(
+    {
+        "abstract",
+        "assert",
+        "boolean",
+        "break",
+        "byte",
+        "case",
+        "catch",
+        "char",
+        "class",
+        "const",
+        "continue",
+        "default",
+        "do",
+        "double",
+        "else",
+        "enum",
+        "extends",
+        "final",
+        "finally",
+        "float",
+        "for",
+        "goto",
+        "if",
+        "implements",
+        "import",
+        "instanceof",
+        "int",
+        "interface",
+        "long",
+        "native",
+        "new",
+        "package",
+        "private",
+        "protected",
+        "public",
+        "return",
+        "short",
+        "static",
+        "strictfp",
+        "super",
+        "switch",
+        "synchronized",
+        "this",
+        "throw",
+        "throws",
+        "transient",
+        "try",
+        "void",
+        "volatile",
+        "while",
+        "true",
+        "false",
+        "null",
+        "record",
+        "var",
+        "yield",
+        "sealed",
+        "permits",
+    }
+)
+
+
+def _java_identifier(name: str) -> str:
+    """A snake_case name as a camelCase Java identifier; fails on Java keywords instead of mangling them."""
+    identifier = _camel_case(name)
+    if identifier in _JAVA_KEYWORDS:
+        raise ValueError(f"'{name}' becomes the Java keyword '{identifier}'")
+    return identifier
+
+
+def _javadoc(text: str) -> str:
+    """Escape text for a Javadoc comment."""
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("*/", "*&#47;")
+
+
 _ESCAPES = {"\\": "\\\\", '"': '\\"', "\n": "\\n", "\r": "\\r", "\t": "\\t"}
 
 
@@ -54,6 +144,10 @@ def make_environment() -> Environment:
     env.filters["pascal_case"] = _pascal_case
     env.filters["upper_snake_case"] = _upper_snake_case
     env.filters["string_literal"] = _string_literal
+    env.filters["camel_case"] = _camel_case
+    env.filters["plural"] = _plural
+    env.filters["java_identifier"] = _java_identifier
+    env.filters["javadoc"] = _javadoc
     return env
 
 

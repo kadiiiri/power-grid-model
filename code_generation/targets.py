@@ -11,7 +11,7 @@ The other targets show how the same model is rendered for other languages; they 
 from dataclasses import dataclass
 from pathlib import Path
 
-KINDS = ("attribute_classes", "dataset_class_maps", "error_codes")
+KINDS = ("attribute_classes", "dataset_class_maps", "error_codes", "enums", "components", "datasets", "model")
 
 TEMPLATE_DIR = Path(__file__).parent / "templates"
 REPO_ROOT = Path(__file__).parents[1]
@@ -46,8 +46,8 @@ class Target:
 _C_API = "power_grid_model_c/power_grid_model_c"
 _CORE = "power_grid_model_c/power_grid_model/include/power_grid_model"
 _CPP_API = "power_grid_model_c/power_grid_model_cpp/include/power_grid_model_cpp"
-_JAVA_SOURCES = "src/main/java/org/lfenergy/powergridmodel"
-_KOTLIN_SOURCES = "src/main/kotlin/org/lfenergy/powergridmodel"
+_JAVA_SOURCES = "src/main/java/org/lfenergy/pgm"
+_KOTLIN_SOURCES = "src/main/kotlin/org/lfenergy/pgm"
 
 TARGETS: dict[str, Target] = {
     target.name: target
@@ -92,13 +92,18 @@ TARGETS: dict[str, Target] = {
         ),
         Target(
             name="java",
-            description="Java: error codes, exception hierarchy and dataset definitions",
+            description="Java: data model (input, update, output records, enums), error codes and exceptions",
             templates=(
                 Template("error_codes", "java/ErrorCode.java.jinja", f"{_JAVA_SOURCES}/ErrorCode.java"),
                 Template("error_codes", "java/PowerGridErrors.java.jinja", f"{_JAVA_SOURCES}/PowerGridErrors.java"),
                 Template("dataset_class_maps", "java/DatasetType.java.jinja", f"{_JAVA_SOURCES}/DatasetType.java"),
                 Template("dataset_class_maps", "java/ComponentType.java.jinja", f"{_JAVA_SOURCES}/ComponentType.java"),
                 Template("dataset_class_maps", "java/AttributeType.java.jinja", f"{_JAVA_SOURCES}/AttributeType.java"),
+                # the data model: a record per component and dataset, the enums of the attributes, dataset containers
+                Template("enums", "java/model/Enum.java.jinja", f"{_JAVA_SOURCES}/{{name}}.java"),
+                Template("model", "java/model/ThreePhase.java.jinja", f"{_JAVA_SOURCES}/ThreePhase.java"),
+                Template("components", "java/model/Component.java.jinja", f"{_JAVA_SOURCES}/{{name}}.java"),
+                Template("datasets", "java/model/Dataset.java.jinja", f"{_JAVA_SOURCES}/{{name}}.java"),
             ),
             default_output_root=EXTRA_OUTPUT_ROOT / "java",
             default=False,
