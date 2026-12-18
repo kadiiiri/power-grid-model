@@ -32,6 +32,7 @@ of a message sequentially).
 | File                                          | Contents                                                       |
 | --------------------------------------------- | -------------------------------------------------------------- |
 | `pgm_options.proto`                           | custom options for what protobuf cannot express (see comments) |
+| `enums.proto`                                 | the enums of the core that attributes use as data type         |
 | `input.proto`, `output.proto`, `update.proto` | attribute classes of one attribute dataset each                |
 | `dataset_definitions.proto`                   | the datasets (messages with the option `dataset`)              |
 | `error_codes.proto`                           | `enum ErrorCode`, its options and the exception mappings       |
@@ -40,11 +41,17 @@ Everything is listed in the order of the schema files, which is the order of the
 
 * **Attribute classes** are messages that list only their own attributes; the base class is the option
   `(pgm.base) = "BaseInput"` and `(pgm.symmetry_template) = true` marks a class templated on the symmetry.
-* **Attributes** are fields. A `double` field is a C++ `double` and an `int32` field is an `ID`; every other C++ type is
-  given with `[(pgm.cpp_type) = "..."]` on an `int32` (`IntS` and the int8 enums of the core, e.g. `WindingType`) or a
-  `repeated double` (`RealValue<sym>`, `RealValue<asymmetric_t>`) field.
+* **Attributes** are fields. A `double` field is a C++ `double`, an `int32` field is an `ID`, a `bool` field is an
+  `IntS` that holds 0 or 1 (a boolean attribute, e.g. `status`) and a field of an enum of `enums.proto` is that enum,
+  e.g. `WindingType winding_from = 10;`. Every other C++ type is given with `[(pgm.cpp_type) = "..."]` on an `int32`
+  (`IntS`) or a `repeated double` (`RealValue<sym>`, `RealValue<asymmetric_t>`) field.
   The `//` comment above a field is its description. Fields directly below each other (without an empty line) may share
   the comment of the first one, e.g. `from_node` and `to_node`.
+* **Enums** are the enums of `enums.proto`, with the `//` comment above them as description. Protobuf scopes enum
+  values to the package, and value names repeat across enums (`nan`, `from_side`, ...), so every value is prefixed with
+  its enum: `FaultType_nan = -128;` is the value `nan` of `FaultType`. The number is the value in the core (`-128` is
+  "not available"), `option allow_alias = true;` allows values that share a number (`ControlSide`) and a deprecated
+  value has `[deprecated = true, (pgm.deprecation_message) = "..."]`.
 * **Datasets** are messages with the option `(pgm.dataset) = "input"`. Each field is a component, e.g.
   `repeated LoadGenInput sym_load = 9;`, its type is the attribute class; `[deprecated = true]` marks a deprecated
   component.

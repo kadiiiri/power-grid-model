@@ -26,8 +26,14 @@ extend google.protobuf.MessageOptions {
 
 extend google.protobuf.FieldOptions {
   // C++ type of an attribute in the PGM core, if the protobuf type does not determine it.
-  // Without this option, double is double and int32 is ID. Otherwise:
-  //   int32           IntS (int8) or one of the int8 enums of the core, e.g. "WindingType";
+  // Without this option, double is double, int32 is ID, bool is IntS holding 0 or 1 (e.g. a status) and an enum of
+  // enums.proto is that enum (stored as IntS). Otherwise:
+  //   int32           "IntS" (int8);
   //   repeated double "RealValue<sym>" (one value if symmetric, three if asymmetric) or "RealValue<asymmetric_t>".
   string cpp_type = 50020;
+}
+
+extend google.protobuf.EnumValueOptions {
+  // Deprecation message of an enum value that is marked [deprecated = true].
+  string deprecation_message = 50030;
 }

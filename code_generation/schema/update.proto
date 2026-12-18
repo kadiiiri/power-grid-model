@@ -8,6 +8,7 @@ syntax = "proto3";
 
 package pgm;
 
+import "enums.proto";
 import "pgm_options.proto";
 
 option (pgm.attribute_dataset) = "update";
@@ -21,24 +22,24 @@ message BranchUpdate {
   option (pgm.base) = "BaseUpdate";
 
   // whether the branch is connected at each side
-  int32 from_status = 1 [(pgm.cpp_type) = "IntS"];
-  int32 to_status = 2 [(pgm.cpp_type) = "IntS"];
+  bool from_status = 1;
+  bool to_status = 2;
 }
 
 message Branch3Update {
   option (pgm.base) = "BaseUpdate";
 
   // whether the branch is connected at each side
-  int32 status_1 = 1 [(pgm.cpp_type) = "IntS"];
-  int32 status_2 = 2 [(pgm.cpp_type) = "IntS"];
-  int32 status_3 = 3 [(pgm.cpp_type) = "IntS"];
+  bool status_1 = 1;
+  bool status_2 = 2;
+  bool status_3 = 3;
 }
 
 message ApplianceUpdate {
   option (pgm.base) = "BaseUpdate";
 
   // whether the appliance is connected
-  int32 status = 1 [(pgm.cpp_type) = "IntS"];
+  bool status = 1;
 }
 
 message TransformerUpdate {
@@ -121,13 +122,13 @@ message FaultUpdate {
   option (pgm.base) = "BaseUpdate";
 
   // whether the fault is connected
-  int32 status = 1 [(pgm.cpp_type) = "IntS"];
+  bool status = 1;
 
   // type of the fault
-  int32 fault_type = 2 [(pgm.cpp_type) = "FaultType"];
+  FaultType fault_type = 2;
 
   // phase(s) of the fault
-  int32 fault_phase = 3 [(pgm.cpp_type) = "FaultPhase"];
+  FaultPhase fault_phase = 3;
 
   // ID of the faulted object
   int32 fault_object = 4;
@@ -141,7 +142,7 @@ message RegulatorUpdate {
   option (pgm.base) = "BaseUpdate";
 
   // regulator enables
-  int32 status = 1 [(pgm.cpp_type) = "IntS"];
+  bool status = 1;
 }
 
 message TransformerTapRegulatorUpdate {

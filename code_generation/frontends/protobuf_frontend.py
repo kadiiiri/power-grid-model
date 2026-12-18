@@ -27,6 +27,8 @@ from meta_data import (
     AttributeClass,
     DatasetMapData,
     DatasetMetaData,
+    EnumData,
+    EnumValueData,
     ErrorCodeData,
     ErrorCodeMetaData,
     ExceptionMappingData,
@@ -40,8 +42,9 @@ ERROR_CODE_ENUM = "ErrorCode"
 
 FieldProto = descriptor_pb2.FieldDescriptorProto
 
-# C++ type of an attribute without the cpp_type option, by protobuf type
-DEFAULT_CPP_TYPES = {FieldProto.TYPE_DOUBLE: "double", FieldProto.TYPE_INT32: "ID"}
+# C++ type of an attribute without the cpp_type option, by protobuf type; an enum field is its enum and a bool field
+# is a boolean IntS
+DEFAULT_CPP_TYPES = {FieldProto.TYPE_DOUBLE: "double", FieldProto.TYPE_INT32: "ID", FieldProto.TYPE_BOOL: "IntS"}
 
 # SourceCodeInfo paths: field numbers in FileDescriptorProto, DescriptorProto and EnumDescriptorProto
 MESSAGE_TYPE_PATH = 4
@@ -116,6 +119,10 @@ class _Schema:
 def _cpp_type(schema: _Schema, field: Any, name: str) -> str:
     cpp_type = schema.option(field.options, "cpp_type")
     repeated = field.label == FieldProto.LABEL_REPEATED
+    if field.type in (FieldProto.TYPE_ENUM, FieldProto.TYPE_BOOL) and (cpp_type is not None or repeated):
+        raise ValueError(f"Attribute '{name}' of an enum or bool type can be neither repeated nor have a cpp_type")
+    if field.type == FieldProto.TYPE_ENUM:
+        return field.type_name.rsplit(".", 1)[-1]
     if cpp_type is None:
         if repeated or field.type not in DEFAULT_CPP_TYPES:
             raise ValueError(f"Attribute '{name}' needs the cpp_type option")
@@ -141,7 +148,12 @@ def _attribute_class(schema: _Schema, file: Any, message_index: int) -> Attribut
         else:
             description = schema.description(file, path, name)
         attributes.append(
-            Attribute(data_type=_cpp_type(schema, field, name), names=field.name, description=description)
+            Attribute(
+                data_type=_cpp_type(schema, field, name),
+                names=field.name,
+                description=description,
+                boolean=field.type == FieldProto.TYPE_BOOL,
+            )
         )
     return AttributeClass(
         name=message.name,
@@ -242,12 +254,48 @@ def _error_codes(schema: _Schema) -> ErrorCodeMetaData:
     )
 
 
+def _enum(schema: _Schema, file: Any, enum_index: int) -> EnumData:
+    """An enum of the core; its values are prefixed with '<enum name>_' because protobuf scopes them to the package."""
+    enum = file.enum_type[enum_index]
+    prefix = f"{enum.name}_"
+    values = []
+    for value_index, value in enumerate(enum.value):
+        path = (ENUM_TYPE_PATH, enum_index, ENUM_VALUE_PATH, value_index)
+        if not value.name.startswith(prefix):
+            raise ValueError(f"{file.name}: the value '{value.name}' of enum '{enum.name}' must start with '{prefix}'")
+        deprecation = schema.option(value.options, "deprecation_message")
+        if bool(deprecation) != value.options.deprecated:
+            raise ValueError(f"{file.name}: '{value.name}' needs both deprecated = true and a deprecation_message")
+        values.append(
+            EnumValueData(
+                name=value.name.removeprefix(prefix),
+                value=value.number,
+                description=schema.description(file, path, value.name),
+                deprecated=deprecation or None,
+            )
+        )
+    return EnumData(
+        name=enum.name, description=schema.description(file, (ENUM_TYPE_PATH, enum_index), enum.name), values=values
+    )
+
+
+def _enums(schema: _Schema) -> list[EnumData]:
+    """Every enum other than ErrorCode is an enum of the core that attributes use as data type."""
+    return [
+        _enum(schema, file, enum_index)
+        for file in schema.files
+        for enum_index, enum in enumerate(file.enum_type)
+        if enum.name != ERROR_CODE_ENUM
+    ]
+
+
 def load() -> SchemaModel:
     schema = _Schema(_compile_descriptor_set())
     return SchemaModel(
         attribute_datasets=_attribute_datasets(schema),
         dataset_maps=_dataset_maps(schema),
         error_codes=_error_codes(schema),
+        enums=_enums(schema),
         source_files=[str(file) for file in _proto_files()],
     )
 

@@ -17,7 +17,7 @@ message BaseOutput {
   int32 id = 1;
 
   // whether the object is energized
-  int32 energized = 2 [(pgm.cpp_type) = "IntS"];
+  bool energized = 2;
 }
 
 message NodeOutput {
