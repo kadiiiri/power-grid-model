@@ -23,10 +23,10 @@ open class BranchInput extends BaseInput {
   to_node: ID
 
   /// whether the branch is connected at each side
-  from_status: IntS
+  from_status: Boolean
 
   /// whether the branch is connected at each side
-  to_status: IntS
+  to_status: Boolean
 }
 
 open class Branch3Input extends BaseInput {
@@ -40,13 +40,13 @@ open class Branch3Input extends BaseInput {
   node_3: ID
 
   /// whether the branch is connected at each side
-  status_1: IntS
+  status_1: Boolean
 
   /// whether the branch is connected at each side
-  status_2: IntS
+  status_2: Boolean
 
   /// whether the branch is connected at each side
-  status_3: IntS
+  status_3: Boolean
 }
 
 open class SensorInput extends BaseInput {
@@ -59,7 +59,7 @@ open class ApplianceInput extends BaseInput {
   node: ID
 
   /// whether the appliance is connected
-  status: IntS
+  status: Boolean
 }
 
 class LineInput extends BranchInput {
@@ -500,7 +500,7 @@ class PowerSensorInput extends GenericPowerSensorInput {
 
 class FaultInput extends BaseInput {
   /// whether the appliance is connected
-  status: IntS
+  status: Boolean
 
   /// type of the fault
   fault_type: FaultType
@@ -523,7 +523,7 @@ open class RegulatorInput extends BaseInput {
   regulated_object: ID
 
   /// regulator enabled
-  status: IntS
+  status: Boolean
 }
 
 class TransformerTapRegulatorInput extends RegulatorInput {

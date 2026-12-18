@@ -10,7 +10,7 @@ open class BaseOutput {
   id: ID
 
   /// whether the object is energized
-  energized: IntS
+  energized: Boolean
 }
 
 @SymmetryTemplated

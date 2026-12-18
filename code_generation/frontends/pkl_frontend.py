@@ -16,7 +16,7 @@ import zipfile
 from pathlib import Path
 
 from frontends import Frontend
-from meta_data import AllDatasetMapData, DatasetMetaData, ErrorCodeMetaData, SchemaModel
+from meta_data import AllDatasetMapData, DatasetMetaData, EnumData, ErrorCodeMetaData, SchemaModel
 
 SCHEMA_DIR = Path(__file__).parents[1] / "schema"
 EXPORT_MODULE = SCHEMA_DIR / "export.pkl"
@@ -60,6 +60,7 @@ def load() -> SchemaModel:
         attribute_datasets=[DatasetMetaData.from_dict(dataset) for dataset in data["attribute_datasets"]],
         dataset_maps=AllDatasetMapData.from_dict(data["dataset_maps"]),
         error_codes=ErrorCodeMetaData.from_dict(data["error_codes"]),
+        enums=[EnumData.from_dict(enum) for enum in data["enums"]],
         dataset_maps_name=data["dataset_maps_name"],
         error_codes_name=data["error_codes_name"],
         source_files=[str(file) for file in sorted(SCHEMA_DIR.glob("*.pkl"))],

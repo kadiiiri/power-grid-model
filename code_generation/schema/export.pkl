@@ -22,14 +22,29 @@ import "Update.pkl"
 local attributeModules: Map<String, Module> =
   Map("input", Input, "output", Output, "update", Update)
 
-/// The C++ spelling of an attribute type: `double` for `Float`, else the `@CppType` of its type alias.
+local function cppEnum(alias: reflect.TypeAlias): AttributeClasses.CppEnum? =
+  alias.annotations.findOrNull((it) -> it is AttributeClasses.CppEnum)
+
+/// The C++ spelling of an attribute type: `double` for `Float`, `IntS` for `Boolean`, the name of a `@CppEnum` type
+/// alias, else the `@CppType` of its type alias.
 local function cppType(where: String, type: reflect.Type): String =
   let (declaration = if (type is reflect.DeclaredType) type.referent else null)
     if (declaration is reflect.Class && declaration.reflectee == Float)
       "double"
+    else if (declaration is reflect.Class && declaration.reflectee == Boolean)
+      "IntS"
+    else if (declaration is reflect.TypeAlias && cppEnum(declaration) != null)
+      declaration.name
     else
       declaration?.annotations?.findOrNull((it) -> it is AttributeClasses.CppType)?.name
-        ?? throw("\(where): use Float or a type alias with @CppType (see AttributeClasses.pkl)")
+        ?? throw(
+          "\(where): use Float, Boolean or a type alias with @CppType or @CppEnum (see AttributeClasses.pkl)"
+        )
+
+local function isBoolean(type: reflect.Type): Boolean =
+  type is reflect.DeclaredType
+    && type.referent is reflect.Class
+    && type.referent.reflectee == Boolean
 
 local function isTemplate(cls: reflect.Class): Boolean =
   cls.annotations.any((it) -> it is AttributeClasses.SymmetryTemplated)
@@ -44,6 +59,7 @@ local function attribute(owner: reflect.Class, property: reflect.Property): Dyna
         data_type = dataType
         names = property.name
         description = property.docComment ?? throw("\(where) has no doc comment (its description)")
+        boolean = isBoolean(property.type)
       }
 
 local function attributeClass(cls: reflect.Class): Dynamic = new {
@@ -59,6 +75,52 @@ attribute_datasets: List<Dynamic> =
     name = entry.key
     classes = reflect.Module(entry.value).classes.values.map((cls) -> attributeClass(cls))
   })
+
+/// The names of an enum: the string literals of its type alias, which must match the names of its `@CppEnum`.
+local function enumNames(
+  alias: reflect.TypeAlias,
+  annotation: AttributeClasses.CppEnum,
+): List<String> =
+  let (names = annotation.values.keys.toList())
+  let (
+    literals =
+      if (alias.referent is reflect.UnionType)
+        alias.referent.members.map((it) -> if (it is reflect.StringLiteralType) it.value else null)
+      else if (alias.referent is reflect.StringLiteralType)
+        List(alias.referent.value)
+      else
+        List()
+  )
+    if (literals == names)
+      names
+    else
+      throw(
+        "\(alias.name): the type alias must be the union of the names of its @CppEnum values, in order"
+      )
+
+local function enumValue(valueName: String, cppValue: AttributeClasses.CppEnumValue): Dynamic = new {
+  name = valueName
+  value = cppValue.value
+  description = cppValue.description
+  deprecated = cppValue.deprecated
+}
+
+local function enumData(alias: reflect.TypeAlias, annotation: AttributeClasses.CppEnum): Dynamic = new {
+  name = alias.name
+  description = alias.docComment ?? throw("\(alias.name) has no doc comment (its description)")
+  values =
+    enumNames(alias, annotation)
+      .map((valueName) -> enumValue(valueName, annotation.values[valueName]))
+}
+
+/// The `@CppEnum` type aliases of `AttributeClasses.pkl`, in declaration order.
+enums: List<Dynamic> =
+  reflect
+    .Module(AttributeClasses)
+    .typeAliases
+    .values
+    .filter((alias) -> cppEnum(alias) != null)
+    .map((alias) -> enumData(alias, cppEnum(alias)!!))
 
 dataset_maps_name: String = reflect.Module(datasetDefinitions).name
 

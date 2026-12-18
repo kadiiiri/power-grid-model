@@ -32,7 +32,7 @@ The schema is a set of [Pkl](https://pkl-lang.org) modules in `schema/`:
 | Module                                  | Contents                                                              |
 | --------------------------------------- | --------------------------------------------------------------------- |
 | `Input.pkl`, `Output.pkl`, `Update.pkl` | the attribute classes, one Pkl class each                             |
-| `AttributeClasses.pkl`                  | their base module: attribute types (with C++ spelling), annotations   |
+| `AttributeClasses.pkl`                  | their base module: attribute types (with C++ spelling), the enums     |
 | `dataset_definitions.pkl`               | datasets and their components, typed by `DatasetDefinitions.pkl`      |
 | `error_codes.pkl`                       | error codes and C++ exception mappings, typed by `ErrorCodes.pkl`     |
 | `export.pkl`                            | renders all of the above as JSON in the shape of the `SchemaModel`    |
@@ -41,9 +41,26 @@ Editing it:
 
 * **Attribute class**: a class in `Input.pkl`, `Output.pkl` or `Update.pkl`, after its base class (`extends`). Every
   property is an attribute, in declaration order, with its description as `///` doc comment and as type `Float`
-  (C++ `double`) or a type alias of `AttributeClasses.pkl` (e.g. `ID`, `IntS`, `RealValue`, an enum such as
-  `LoadGenType`). A class templated on the symmetry is annotated with `@SymmetryTemplated`. A class that is
-  extended must be `open`.
+  (C++ `double`), `Boolean` (C++ `IntS` holding 0 or 1, e.g. `status`; generated as a boolean where a language has
+  one) or a type alias of `AttributeClasses.pkl` (e.g. `ID`, `IntS`, `RealValue`, an enum such as `LoadGenType`). A
+  class templated on the symmetry is annotated with `@SymmetryTemplated`. A class that is extended must be `open`.
+* **Enum**: a type alias in `AttributeClasses.pkl`, annotated with `@CppEnum`. The alias is the union of the value
+  names (as in the public Python API), so an attribute only accepts those; the annotation gives each name its `int8`
+  value in the C++ core (`naIntS`, -128, is "not available"), a description and optionally a deprecation message.
+  The names must be the same, in the same order, in both. The doc comment of the alias describes the enum, and the
+  alias name is the C++ type name.
+
+  ```pkl
+  /// Branch sides.
+  @CppEnum {
+    values {
+      ["from_side"] { value = 0; description = "The from side." }
+      ["to_side"] { value = 1; description = "The to side." }
+    }
+  }
+  typealias BranchSide = "from_side" | "to_side"
+  ```
+
 * **Component**: an entry in `dataset_definitions.pkl`; `attributeClass` refers to the Pkl class itself
   (e.g. `Input.LineInput`), so a misspelled class fails to evaluate.
 * **Error code**: an entry in `errorCodes` of `error_codes.pkl`, with `base = errorCodes["..."]` below the top level.
@@ -85,13 +102,13 @@ uv run code_generation/code_gen.py --native java kotlin
 
 ### Native generation
 
-`--native java kotlin` runs Pkl's own code generators on the schema modules, into `code_generation/build/native`
-(or `<output-dir>/native`). They are the executable jars `pkl-codegen-java` and `pkl-codegen-kotlin` from the
-[releases](https://github.com/apple/pkl/releases) (they need Java 17+); put them on the `PATH` or set
-`PKL_CODEGEN_JAVA` / `PKL_CODEGEN_KOTLIN`. They produce immutable classes (e.g. `Input.LineInput` with its
-attributes as fields) and the classes to load the schema itself, which depend on the Pkl runtime libraries
-(`pkl-config-java`, `pkl-core`). They are an experiment: nothing in this repository uses them. Pkl also has code
-generators for Go and Swift (`pkl-gen-go`, `pkl-gen-swift`), which are separate tools and not wired in here.
+`--native java kotlin` runs Pkl's own code generators on the schema modules, into `code_generation/build/native` (or
+`<output-dir>/native`). They are the executable jars `pkl-codegen-java` and `pkl-codegen-kotlin` from the
+[releases](https://github.com/apple/pkl/releases) (they need Java 17+); put them on the `PATH` or set `PKL_CODEGEN_JAVA`
+/ `PKL_CODEGEN_KOTLIN`. They produce immutable classes (e.g. `Input.LineInput` with its attributes as fields), the enums
+(e.g. `AttributeClasses.LoadGenType`) and the classes to load the schema itself, which depend on the Pkl runtime
+libraries (`pkl-config-java`, `pkl-core`). They are an experiment: nothing in this repository uses them. Pkl also has
+code generators for Go and Swift (`pkl-gen-go`, `pkl-gen-swift`), which are separate tools and not wired in here.
 
 ## Targets
 
