@@ -41,8 +41,9 @@ Edit the schema, run `code_gen.py` and commit the regenerated files. protoc repo
 | File in `code_generation/schema/` | Contents |
 | --- | --- |
 | `pgm_options.proto` | custom options for what protobuf cannot express |
-| `enums.proto` | enums used as attribute type (values prefixed with the enum name) |
-| `input.proto`, `update.proto`, `output.proto` | attribute classes, one message each |
+| `enums.proto` | enums used as attribute type (values prefixed with the enum name, e.g. `LOAD_GEN_TYPE_CONST_POWER`) |
+| `three_phase.proto` | `ThreePhase`, the value of an asymmetric attribute |
+| `input.proto`, `update.proto`, `output.proto` | attribute classes, one message each (`Sym`/`Asym` pair for a symmetry template), base fields repeated |
 | `dataset_definitions.proto` | datasets: messages with a repeated field per component |
 | `error_codes.proto` | enum `ErrorCode`, its options and the exception mappings |
 
@@ -71,13 +72,13 @@ Edit the schema, run `code_gen.py` and commit the regenerated files. protoc repo
 | --- | --- | --- |
 | Source of truth | 5 JSON files in `data/` | 7 `.proto` files in `schema/` |
 | Needs | `jinja2`, `dataclasses_json` | as `main`, plus `protobuf`, `grpcio-tools`; full `protoc` for `--native` |
-| Base class | `base` field | message option `(pgm.base)` |
+| Base class | `base` field | message option `(pgm.base)`; the message repeats the fields of its base (checked) |
 | Descriptions | `description` field | `//` comments (read from `SourceCodeInfo`) |
-| C++ attribute types | `data_type` string | `double`, `int32` (= `ID`); `int32`/`repeated double` with `(pgm.cpp_type)` |
-| Enums (`LoadGenType`, ...) | not in the data (hand-written in `enum.hpp` and `enum.py`) | protobuf enums; values prefixed with the enum name, `allow_alias`, `deprecated` + `(pgm.deprecation_message)` |
+| C++ attribute types | `data_type` string | `double`, `int32` (= `ID`), `ThreePhase` (= `RealValue<asymmetric_t>`); `int32`/`double` with `(pgm.cpp_type)` |
+| Enums (`LoadGenType`, ...) | not in the data (hand-written in `enum.hpp` and `enum.py`) | protobuf enums; values prefixed with the enum name in `UPPER_SNAKE_CASE`, `allow_alias`, `deprecated` + `(pgm.deprecation_message)` |
 | Booleans (`status`, `energized`) | not marked (plain `IntS`) | `bool` |
-| Symmetry templating | `is_template` field | message option `(pgm.symmetry_template)` |
+| Symmetry templating | `is_template` field | message option `(pgm.symmetry_template)` on a `Sym<class>` and an `Asym<class>` message |
 | Datasets, deprecated components | `dataset_definitions.json`, `deprecated` field | messages with `(pgm.dataset)`, built-in `[deprecated = true]` |
 | Error codes, exception mappings | `error_codes.json` | enum `ErrorCode` with an `(error)` option per value; repeated file option `(exception_mapping)` |
 | Checked when the schema is read | error code hierarchy (`code_gen.py`) | protoc: references between messages, enums and options; then `model.py` |
-| The tool's own generators (`--native`) | none | cpp, java, kotlin, python, rust (protobuf message classes) |
+| The tool's own generators (`--native`) | none | cpp, java, kotlin, python, rust (protobuf message classes; Java: see [NATIVE_JAVA.md](NATIVE_JAVA.md)) |

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 // The datasets: one message per dataset, with one field per component (the field type is its attribute class).
+// A dataset templated on the symmetry is a Sym and an Asym message, e.g. SymOutputDataset and AsymOutputDataset.
 // See pgm_options.proto for the meaning of the options.
 syntax = "proto3";
 
@@ -12,6 +13,10 @@ import "input.proto";
 import "output.proto";
 import "pgm_options.proto";
 import "update.proto";
+
+option java_multiple_files = true;
+option java_outer_classname = "DatasetDefinitionsProto";
+option java_package = "org.lfenergy.pgm";
 
 message InputDataset {
   option (pgm.dataset) = "input";
@@ -24,47 +29,75 @@ message InputDataset {
   repeated TransformerInput transformer = 6;
   repeated TransformerTapRegulatorInput transformer_tap_regulator = 7;
   repeated ThreeWindingTransformerInput three_winding_transformer = 8;
-  repeated LoadGenInput sym_load = 9;
-  repeated LoadGenInput sym_gen = 10;
-  repeated LoadGenInput asym_load = 11;
-  repeated LoadGenInput asym_gen = 12;
+  repeated SymLoadGenInput sym_load = 9;
+  repeated SymLoadGenInput sym_gen = 10;
+  repeated AsymLoadGenInput asym_load = 11;
+  repeated AsymLoadGenInput asym_gen = 12;
   repeated VoltageRegulatorInput voltage_regulator = 13;
   repeated ShuntInput shunt = 14;
   repeated SourceInput source = 15;
-  repeated VoltageSensorInput sym_voltage_sensor = 16;
-  repeated VoltageSensorInput asym_voltage_sensor = 17;
-  repeated PowerSensorInput sym_power_sensor = 18;
-  repeated PowerSensorInput asym_power_sensor = 19;
-  repeated CurrentSensorInput sym_current_sensor = 20;
-  repeated CurrentSensorInput asym_current_sensor = 21;
+  repeated SymVoltageSensorInput sym_voltage_sensor = 16;
+  repeated AsymVoltageSensorInput asym_voltage_sensor = 17;
+  repeated SymPowerSensorInput sym_power_sensor = 18;
+  repeated AsymPowerSensorInput asym_power_sensor = 19;
+  repeated SymCurrentSensorInput sym_current_sensor = 20;
+  repeated AsymCurrentSensorInput asym_current_sensor = 21;
   repeated FaultInput fault = 22;
 }
 
-message OutputDataset {
+message SymOutputDataset {
   option (pgm.dataset) = "output";
   option (pgm.symmetry_template) = true;
 
-  repeated NodeOutput node = 1;
-  repeated BranchOutput line = 2;
-  repeated BranchOutput link = 3;
-  repeated BranchOutput transformer = 4;
-  repeated BranchOutput generic_branch = 5;
-  repeated BranchOutput asym_line = 6;
+  repeated SymNodeOutput node = 1;
+  repeated SymBranchOutput line = 2;
+  repeated SymBranchOutput link = 3;
+  repeated SymBranchOutput transformer = 4;
+  repeated SymBranchOutput generic_branch = 5;
+  repeated SymBranchOutput asym_line = 6;
   repeated TransformerTapRegulatorOutput transformer_tap_regulator = 7;
-  repeated Branch3Output three_winding_transformer = 8;
-  repeated ApplianceOutput sym_load = 9;
-  repeated ApplianceOutput sym_gen = 10;
-  repeated ApplianceOutput asym_load = 11;
-  repeated ApplianceOutput asym_gen = 12;
-  repeated ApplianceOutput shunt = 13;
-  repeated ApplianceOutput source = 14;
+  repeated SymBranch3Output three_winding_transformer = 8;
+  repeated SymApplianceOutput sym_load = 9;
+  repeated SymApplianceOutput sym_gen = 10;
+  repeated SymApplianceOutput asym_load = 11;
+  repeated SymApplianceOutput asym_gen = 12;
+  repeated SymApplianceOutput shunt = 13;
+  repeated SymApplianceOutput source = 14;
   repeated VoltageRegulatorOutput voltage_regulator = 15;
-  repeated VoltageSensorOutput sym_voltage_sensor = 16;
-  repeated VoltageSensorOutput asym_voltage_sensor = 17;
-  repeated PowerSensorOutput sym_power_sensor = 18;
-  repeated PowerSensorOutput asym_power_sensor = 19;
-  repeated CurrentSensorOutput sym_current_sensor = 20;
-  repeated CurrentSensorOutput asym_current_sensor = 21;
+  repeated SymVoltageSensorOutput sym_voltage_sensor = 16;
+  repeated SymVoltageSensorOutput asym_voltage_sensor = 17;
+  repeated SymPowerSensorOutput sym_power_sensor = 18;
+  repeated SymPowerSensorOutput asym_power_sensor = 19;
+  repeated SymCurrentSensorOutput sym_current_sensor = 20;
+  repeated SymCurrentSensorOutput asym_current_sensor = 21;
+  repeated FaultOutput fault = 22 [deprecated = true];
+}
+
+message AsymOutputDataset {
+  option (pgm.dataset) = "output";
+  option (pgm.symmetry_template) = true;
+
+  repeated AsymNodeOutput node = 1;
+  repeated AsymBranchOutput line = 2;
+  repeated AsymBranchOutput link = 3;
+  repeated AsymBranchOutput transformer = 4;
+  repeated AsymBranchOutput generic_branch = 5;
+  repeated AsymBranchOutput asym_line = 6;
+  repeated TransformerTapRegulatorOutput transformer_tap_regulator = 7;
+  repeated AsymBranch3Output three_winding_transformer = 8;
+  repeated AsymApplianceOutput sym_load = 9;
+  repeated AsymApplianceOutput sym_gen = 10;
+  repeated AsymApplianceOutput asym_load = 11;
+  repeated AsymApplianceOutput asym_gen = 12;
+  repeated AsymApplianceOutput shunt = 13;
+  repeated AsymApplianceOutput source = 14;
+  repeated VoltageRegulatorOutput voltage_regulator = 15;
+  repeated AsymVoltageSensorOutput sym_voltage_sensor = 16;
+  repeated AsymVoltageSensorOutput asym_voltage_sensor = 17;
+  repeated AsymPowerSensorOutput sym_power_sensor = 18;
+  repeated AsymPowerSensorOutput asym_power_sensor = 19;
+  repeated AsymCurrentSensorOutput sym_current_sensor = 20;
+  repeated AsymCurrentSensorOutput asym_current_sensor = 21;
   repeated FaultOutput fault = 22 [deprecated = true];
 }
 
@@ -78,19 +111,19 @@ message UpdateDataset {
   repeated TransformerUpdate transformer = 5;
   repeated TransformerTapRegulatorUpdate transformer_tap_regulator = 6;
   repeated ThreeWindingTransformerUpdate three_winding_transformer = 7;
-  repeated LoadGenUpdate sym_load = 8;
-  repeated LoadGenUpdate sym_gen = 9;
-  repeated LoadGenUpdate asym_load = 10;
-  repeated LoadGenUpdate asym_gen = 11;
+  repeated SymLoadGenUpdate sym_load = 8;
+  repeated SymLoadGenUpdate sym_gen = 9;
+  repeated AsymLoadGenUpdate asym_load = 10;
+  repeated AsymLoadGenUpdate asym_gen = 11;
   repeated VoltageRegulatorUpdate voltage_regulator = 12;
   repeated ApplianceUpdate shunt = 13;
   repeated SourceUpdate source = 14;
-  repeated VoltageSensorUpdate sym_voltage_sensor = 15;
-  repeated VoltageSensorUpdate asym_voltage_sensor = 16;
-  repeated PowerSensorUpdate sym_power_sensor = 17;
-  repeated PowerSensorUpdate asym_power_sensor = 18;
-  repeated CurrentSensorUpdate sym_current_sensor = 19;
-  repeated CurrentSensorUpdate asym_current_sensor = 20;
+  repeated SymVoltageSensorUpdate sym_voltage_sensor = 15;
+  repeated AsymVoltageSensorUpdate asym_voltage_sensor = 16;
+  repeated SymPowerSensorUpdate sym_power_sensor = 17;
+  repeated AsymPowerSensorUpdate asym_power_sensor = 18;
+  repeated SymCurrentSensorUpdate sym_current_sensor = 19;
+  repeated AsymCurrentSensorUpdate asym_current_sensor = 20;
   repeated FaultUpdate fault = 21;
 }
 

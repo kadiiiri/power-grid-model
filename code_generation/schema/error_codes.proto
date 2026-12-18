@@ -9,6 +9,10 @@ package pgm;
 
 import "google/protobuf/descriptor.proto";
 
+option java_multiple_files = true;
+option java_outer_classname = "ErrorCodesProto";
+option java_package = "org.lfenergy.pgm";
+
 // Every byte of an error code is one level of the hierarchy: the value of an error code is the value of its
 // base type plus its index (1-255) shifted by one byte per ancestor, e.g. conflict_voltage = 0x00010305 is
 // index 1 under component_data_error = 0x00000305, which is index 3 under data_error = 0x00000005.

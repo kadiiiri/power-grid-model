@@ -2,7 +2,9 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-// Attribute classes of the input dataset: one message per class, holding only its own attributes.
+// Attribute classes of the input dataset: one message per class, or a Sym and an Asym message per symmetry
+// template. A message repeats the attributes of its base classes before its own ones.
+// Every attribute other than id is optional: its presence means that it is specified.
 // See pgm_options.proto for the meaning of the options.
 syntax = "proto3";
 
@@ -10,7 +12,11 @@ package pgm;
 
 import "enums.proto";
 import "pgm_options.proto";
+import "three_phase.proto";
 
+option java_multiple_files = true;
+option java_outer_classname = "InputProto";
+option java_package = "org.lfenergy.pgm.input";
 option (pgm.attribute_dataset) = "input";
 
 message BaseInput {
@@ -21,409 +27,812 @@ message BaseInput {
 message NodeInput {
   option (pgm.base) = "BaseInput";
 
+  // inherited from BaseInput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // own attributes:
+
   // rated line-line voltage
-  double u_rated = 1;
+  optional double u_rated = 2;
 }
 
 message BranchInput {
   option (pgm.base) = "BaseInput";
 
+  // inherited from BaseInput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // own attributes:
+
   // node IDs to which this branch is connected at both sides
-  int32 from_node = 1;
-  int32 to_node = 2;
+  optional int32 from_node = 2;
+  optional int32 to_node = 3;
 
   // whether the branch is connected at each side
-  bool from_status = 3;
-  bool to_status = 4;
+  optional bool from_status = 4;
+  optional bool to_status = 5;
 }
 
 message Branch3Input {
   option (pgm.base) = "BaseInput";
 
+  // inherited from BaseInput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // own attributes:
+
   // node IDs to which this branch3 is connected at three sides
-  int32 node_1 = 1;
-  int32 node_2 = 2;
-  int32 node_3 = 3;
+  optional int32 node_1 = 2;
+  optional int32 node_2 = 3;
+  optional int32 node_3 = 4;
 
   // whether the branch is connected at each side
-  bool status_1 = 4;
-  bool status_2 = 5;
-  bool status_3 = 6;
+  optional bool status_1 = 5;
+  optional bool status_2 = 6;
+  optional bool status_3 = 7;
 }
 
 message SensorInput {
   option (pgm.base) = "BaseInput";
 
+  // inherited from BaseInput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // own attributes:
+
   // ID of the measured object
-  int32 measured_object = 1;
+  optional int32 measured_object = 2;
 }
 
 message ApplianceInput {
   option (pgm.base) = "BaseInput";
 
+  // inherited from BaseInput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // own attributes:
+
   // node ID to which this appliance is connected
-  int32 node = 1;
+  optional int32 node = 2;
 
   // whether the appliance is connected
-  bool status = 2;
+  optional bool status = 3;
 }
 
 message LineInput {
   option (pgm.base) = "BranchInput";
 
+  // inherited from BranchInput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // node IDs to which this branch is connected at both sides
+  optional int32 from_node = 2;
+  optional int32 to_node = 3;
+
+  // whether the branch is connected at each side
+  optional bool from_status = 4;
+  optional bool to_status = 5;
+
+  // own attributes:
+
   // positive sequence parameters
-  double r1 = 1;
-  double x1 = 2;
-  double c1 = 3;
-  double tan1 = 4;
+  optional double r1 = 6;
+  optional double x1 = 7;
+  optional double c1 = 8;
+  optional double tan1 = 9;
 
   // zero sequence parameters
-  double r0 = 5;
-  double x0 = 6;
-  double c0 = 7;
-  double tan0 = 8;
+  optional double r0 = 10;
+  optional double x0 = 11;
+  optional double c0 = 12;
+  optional double tan0 = 13;
 
   // rated current
-  double i_n = 9;
+  optional double i_n = 14;
 }
 
 message AsymLineInput {
   option (pgm.base) = "BranchInput";
 
+  // inherited from BranchInput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // node IDs to which this branch is connected at both sides
+  optional int32 from_node = 2;
+  optional int32 to_node = 3;
+
+  // whether the branch is connected at each side
+  optional bool from_status = 4;
+  optional bool to_status = 5;
+
+  // own attributes:
+
   // Lower triangle matrix values for R, X and C matrices
-  double r_aa = 1;
-  double r_ba = 2;
-  double r_bb = 3;
-  double r_ca = 4;
-  double r_cb = 5;
-  double r_cc = 6;
-  double r_na = 7;
-  double r_nb = 8;
-  double r_nc = 9;
-  double r_nn = 10;
-  double x_aa = 11;
-  double x_ba = 12;
-  double x_bb = 13;
-  double x_ca = 14;
-  double x_cb = 15;
-  double x_cc = 16;
-  double x_na = 17;
-  double x_nb = 18;
-  double x_nc = 19;
-  double x_nn = 20;
-  double c_aa = 21;
-  double c_ba = 22;
-  double c_bb = 23;
-  double c_ca = 24;
-  double c_cb = 25;
-  double c_cc = 26;
-  double c0 = 27;
-  double c1 = 28;
+  optional double r_aa = 6;
+  optional double r_ba = 7;
+  optional double r_bb = 8;
+  optional double r_ca = 9;
+  optional double r_cb = 10;
+  optional double r_cc = 11;
+  optional double r_na = 12;
+  optional double r_nb = 13;
+  optional double r_nc = 14;
+  optional double r_nn = 15;
+  optional double x_aa = 16;
+  optional double x_ba = 17;
+  optional double x_bb = 18;
+  optional double x_ca = 19;
+  optional double x_cb = 20;
+  optional double x_cc = 21;
+  optional double x_na = 22;
+  optional double x_nb = 23;
+  optional double x_nc = 24;
+  optional double x_nn = 25;
+  optional double c_aa = 26;
+  optional double c_ba = 27;
+  optional double c_bb = 28;
+  optional double c_ca = 29;
+  optional double c_cb = 30;
+  optional double c_cc = 31;
+  optional double c0 = 32;
+  optional double c1 = 33;
 
   // rated current
-  double i_n = 29;
+  optional double i_n = 34;
 }
 
 message GenericBranchInput {
   option (pgm.base) = "BranchInput";
 
+  // inherited from BranchInput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // node IDs to which this branch is connected at both sides
+  optional int32 from_node = 2;
+  optional int32 to_node = 3;
+
+  // whether the branch is connected at each side
+  optional bool from_status = 4;
+  optional bool to_status = 5;
+
+  // own attributes:
+
   // positive sequence parameters
-  double r1 = 1;
-  double x1 = 2;
-  double g1 = 3;
-  double b1 = 4;
+  optional double r1 = 6;
+  optional double x1 = 7;
+  optional double g1 = 8;
+  optional double b1 = 9;
 
   // off-nominal ratio, default = 1.0
-  double k = 5;
+  optional double k = 10;
 
   // angle shift in radian
-  double theta = 6;
+  optional double theta = 11;
 
   // rated power for calculation of loading (optional)
-  double sn = 7;
+  optional double sn = 12;
 }
 
 message LinkInput {
   option (pgm.base) = "BranchInput";
 
+  // inherited from BranchInput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // node IDs to which this branch is connected at both sides
+  optional int32 from_node = 2;
+  optional int32 to_node = 3;
+
+  // whether the branch is connected at each side
+  optional bool from_status = 4;
+  optional bool to_status = 5;
 }
 
 message TransformerInput {
   option (pgm.base) = "BranchInput";
 
+  // inherited from BranchInput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // node IDs to which this branch is connected at both sides
+  optional int32 from_node = 2;
+  optional int32 to_node = 3;
+
+  // whether the branch is connected at each side
+  optional bool from_status = 4;
+  optional bool to_status = 5;
+
+  // own attributes:
+
   // rated voltage at both side
-  double u1 = 1;
-  double u2 = 2;
+  optional double u1 = 6;
+  optional double u2 = 7;
 
   // rated power
-  double sn = 3;
+  optional double sn = 8;
 
   // short circuit and open testing parameters
-  double uk = 4;
-  double pk = 5;
-  double i0 = 6;
-  double p0 = 7;
-  double i0_zero_sequence = 8;
-  double p0_zero_sequence = 9;
+  optional double uk = 9;
+  optional double pk = 10;
+  optional double i0 = 11;
+  optional double p0 = 12;
+  optional double i0_zero_sequence = 13;
+  optional double p0_zero_sequence = 14;
 
   // winding type at each side
-  WindingType winding_from = 10;
-  WindingType winding_to = 11;
+  optional WindingType winding_from = 15;
+  optional WindingType winding_to = 16;
 
   // clock number
-  int32 clock = 12 [(pgm.cpp_type) = "IntS"];
+  optional int32 clock = 17 [(pgm.cpp_type) = "IntS"];
 
   // side of tap changer
-  BranchSide tap_side = 13;
+  optional BranchSide tap_side = 18;
 
   // tap changer parameters
-  int32 tap_pos = 14 [(pgm.cpp_type) = "IntS"];
-  int32 tap_min = 15 [(pgm.cpp_type) = "IntS"];
-  int32 tap_max = 16 [(pgm.cpp_type) = "IntS"];
-  int32 tap_nom = 17 [(pgm.cpp_type) = "IntS"];
+  optional int32 tap_pos = 19 [(pgm.cpp_type) = "IntS"];
+  optional int32 tap_min = 20 [(pgm.cpp_type) = "IntS"];
+  optional int32 tap_max = 21 [(pgm.cpp_type) = "IntS"];
+  optional int32 tap_nom = 22 [(pgm.cpp_type) = "IntS"];
 
   // size of each tap
-  double tap_size = 18;
+  optional double tap_size = 23;
 
   // tap dependent short circuit parameters
-  double uk_min = 19;
-  double uk_max = 20;
-  double pk_min = 21;
-  double pk_max = 22;
+  optional double uk_min = 24;
+  optional double uk_max = 25;
+  optional double pk_min = 26;
+  optional double pk_max = 27;
 
   // grounding information
-  double r_grounding_from = 23;
-  double x_grounding_from = 24;
-  double r_grounding_to = 25;
-  double x_grounding_to = 26;
+  optional double r_grounding_from = 28;
+  optional double x_grounding_from = 29;
+  optional double r_grounding_to = 30;
+  optional double x_grounding_to = 31;
 }
 
 message ThreeWindingTransformerInput {
   option (pgm.base) = "Branch3Input";
 
+  // inherited from Branch3Input:
+
+  // ID of the object
+  int32 id = 1;
+
+  // node IDs to which this branch3 is connected at three sides
+  optional int32 node_1 = 2;
+  optional int32 node_2 = 3;
+  optional int32 node_3 = 4;
+
+  // whether the branch is connected at each side
+  optional bool status_1 = 5;
+  optional bool status_2 = 6;
+  optional bool status_3 = 7;
+
+  // own attributes:
+
   // rated voltage at three sides
-  double u1 = 1;
-  double u2 = 2;
-  double u3 = 3;
+  optional double u1 = 8;
+  optional double u2 = 9;
+  optional double u3 = 10;
 
   // rated power at each side
-  double sn_1 = 4;
-  double sn_2 = 5;
-  double sn_3 = 6;
+  optional double sn_1 = 11;
+  optional double sn_2 = 12;
+  optional double sn_3 = 13;
 
   // short circuit and open testing parameters
-  double uk_12 = 7;
-  double uk_13 = 8;
-  double uk_23 = 9;
-  double pk_12 = 10;
-  double pk_13 = 11;
-  double pk_23 = 12;
-  double i0 = 13;
-  double p0 = 14;
+  optional double uk_12 = 14;
+  optional double uk_13 = 15;
+  optional double uk_23 = 16;
+  optional double pk_12 = 17;
+  optional double pk_13 = 18;
+  optional double pk_23 = 19;
+  optional double i0 = 20;
+  optional double p0 = 21;
 
   // winding type at each side
-  WindingType winding_1 = 15;
-  WindingType winding_2 = 16;
-  WindingType winding_3 = 17;
+  optional WindingType winding_1 = 22;
+  optional WindingType winding_2 = 23;
+  optional WindingType winding_3 = 24;
 
   // clock numbers
-  int32 clock_12 = 18 [(pgm.cpp_type) = "IntS"];
-  int32 clock_13 = 19 [(pgm.cpp_type) = "IntS"];
+  optional int32 clock_12 = 25 [(pgm.cpp_type) = "IntS"];
+  optional int32 clock_13 = 26 [(pgm.cpp_type) = "IntS"];
 
   // side of tap changer
-  Branch3Side tap_side = 20;
+  optional Branch3Side tap_side = 27;
 
   // tap changer parameters
-  int32 tap_pos = 21 [(pgm.cpp_type) = "IntS"];
-  int32 tap_min = 22 [(pgm.cpp_type) = "IntS"];
-  int32 tap_max = 23 [(pgm.cpp_type) = "IntS"];
-  int32 tap_nom = 24 [(pgm.cpp_type) = "IntS"];
+  optional int32 tap_pos = 28 [(pgm.cpp_type) = "IntS"];
+  optional int32 tap_min = 29 [(pgm.cpp_type) = "IntS"];
+  optional int32 tap_max = 30 [(pgm.cpp_type) = "IntS"];
+  optional int32 tap_nom = 31 [(pgm.cpp_type) = "IntS"];
 
   // size of each tap
-  double tap_size = 25;
+  optional double tap_size = 32;
 
   // tap dependent short circuit parameters
-  double uk_12_min = 26;
-  double uk_12_max = 27;
-  double uk_13_min = 28;
-  double uk_13_max = 29;
-  double uk_23_min = 30;
-  double uk_23_max = 31;
-  double pk_12_min = 32;
-  double pk_12_max = 33;
-  double pk_13_min = 34;
-  double pk_13_max = 35;
-  double pk_23_min = 36;
-  double pk_23_max = 37;
+  optional double uk_12_min = 33;
+  optional double uk_12_max = 34;
+  optional double uk_13_min = 35;
+  optional double uk_13_max = 36;
+  optional double uk_23_min = 37;
+  optional double uk_23_max = 38;
+  optional double pk_12_min = 39;
+  optional double pk_12_max = 40;
+  optional double pk_13_min = 41;
+  optional double pk_13_max = 42;
+  optional double pk_23_min = 43;
+  optional double pk_23_max = 44;
 
   // grounding information
-  double r_grounding_1 = 38;
-  double x_grounding_1 = 39;
-  double r_grounding_2 = 40;
-  double x_grounding_2 = 41;
-  double r_grounding_3 = 42;
-  double x_grounding_3 = 43;
+  optional double r_grounding_1 = 45;
+  optional double x_grounding_1 = 46;
+  optional double r_grounding_2 = 47;
+  optional double x_grounding_2 = 48;
+  optional double r_grounding_3 = 49;
+  optional double x_grounding_3 = 50;
 }
 
 message GenericLoadGenInput {
   option (pgm.base) = "ApplianceInput";
 
+  // inherited from ApplianceInput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // node ID to which this appliance is connected
+  optional int32 node = 2;
+
+  // whether the appliance is connected
+  optional bool status = 3;
+
+  // own attributes:
+
   // type of the load_gen
-  LoadGenType type = 1;
+  optional LoadGenType type = 4;
 }
 
-message LoadGenInput {
+message SymLoadGenInput {
   option (pgm.base) = "GenericLoadGenInput";
   option (pgm.symmetry_template) = true;
 
+  // inherited from GenericLoadGenInput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // node ID to which this appliance is connected
+  optional int32 node = 2;
+
+  // whether the appliance is connected
+  optional bool status = 3;
+
+  // type of the load_gen
+  optional LoadGenType type = 4;
+
+  // own attributes:
+
   // specified active/reactive power
-  repeated double p_specified = 1 [(pgm.cpp_type) = "RealValue<sym>"];
-  repeated double q_specified = 2 [(pgm.cpp_type) = "RealValue<sym>"];
+  optional double p_specified = 5 [(pgm.cpp_type) = "RealValue<sym>"];
+  optional double q_specified = 6 [(pgm.cpp_type) = "RealValue<sym>"];
+}
+
+message AsymLoadGenInput {
+  option (pgm.base) = "GenericLoadGenInput";
+  option (pgm.symmetry_template) = true;
+
+  // inherited from GenericLoadGenInput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // node ID to which this appliance is connected
+  optional int32 node = 2;
+
+  // whether the appliance is connected
+  optional bool status = 3;
+
+  // type of the load_gen
+  optional LoadGenType type = 4;
+
+  // own attributes:
+
+  // specified active/reactive power
+  ThreePhase p_specified = 5;
+  ThreePhase q_specified = 6;
 }
 
 message ShuntInput {
   option (pgm.base) = "ApplianceInput";
 
+  // inherited from ApplianceInput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // node ID to which this appliance is connected
+  optional int32 node = 2;
+
+  // whether the appliance is connected
+  optional bool status = 3;
+
+  // own attributes:
+
   // positive sequence admittance
-  double g1 = 1;
-  double b1 = 2;
+  optional double g1 = 4;
+  optional double b1 = 5;
 
   // zero sequence admittance
-  double g0 = 3;
-  double b0 = 4;
+  optional double g0 = 6;
+  optional double b0 = 7;
 }
 
 message SourceInput {
   option (pgm.base) = "ApplianceInput";
 
+  // inherited from ApplianceInput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // node ID to which this appliance is connected
+  optional int32 node = 2;
+
+  // whether the appliance is connected
+  optional bool status = 3;
+
+  // own attributes:
+
   // reference voltage
-  double u_ref = 1;
-  double u_ref_angle = 2;
+  optional double u_ref = 4;
+  optional double u_ref_angle = 5;
 
   // short circuit capacity
-  double sk = 3;
-  double rx_ratio = 4;
-  double z01_ratio = 5;
+  optional double sk = 6;
+  optional double rx_ratio = 7;
+  optional double z01_ratio = 8;
 }
 
 message GenericVoltageSensorInput {
   option (pgm.base) = "SensorInput";
 
+  // inherited from SensorInput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // ID of the measured object
+  optional int32 measured_object = 2;
+
+  // own attributes:
+
   // sigma of error margin of voltage measurement
-  double u_sigma = 1;
+  optional double u_sigma = 3;
 }
 
-message VoltageSensorInput {
+message SymVoltageSensorInput {
   option (pgm.base) = "GenericVoltageSensorInput";
   option (pgm.symmetry_template) = true;
 
+  // inherited from GenericVoltageSensorInput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // ID of the measured object
+  optional int32 measured_object = 2;
+
+  // sigma of error margin of voltage measurement
+  optional double u_sigma = 3;
+
+  // own attributes:
+
   // measured voltage magnitude and angle
-  repeated double u_measured = 1 [(pgm.cpp_type) = "RealValue<sym>"];
-  repeated double u_angle_measured = 2 [(pgm.cpp_type) = "RealValue<sym>"];
+  optional double u_measured = 4 [(pgm.cpp_type) = "RealValue<sym>"];
+  optional double u_angle_measured = 5 [(pgm.cpp_type) = "RealValue<sym>"];
+}
+
+message AsymVoltageSensorInput {
+  option (pgm.base) = "GenericVoltageSensorInput";
+  option (pgm.symmetry_template) = true;
+
+  // inherited from GenericVoltageSensorInput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // ID of the measured object
+  optional int32 measured_object = 2;
+
+  // sigma of error margin of voltage measurement
+  optional double u_sigma = 3;
+
+  // own attributes:
+
+  // measured voltage magnitude and angle
+  ThreePhase u_measured = 4;
+  ThreePhase u_angle_measured = 5;
 }
 
 message GenericPowerSensorInput {
   option (pgm.base) = "SensorInput";
 
+  // inherited from SensorInput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // ID of the measured object
+  optional int32 measured_object = 2;
+
+  // own attributes:
+
   // type of measured terminal
-  MeasuredTerminalType measured_terminal_type = 1;
+  optional MeasuredTerminalType measured_terminal_type = 3;
 
   // sigma of error margin of apparent power measurement
-  double power_sigma = 2;
+  optional double power_sigma = 4;
 }
 
-message PowerSensorInput {
+message SymPowerSensorInput {
   option (pgm.base) = "GenericPowerSensorInput";
   option (pgm.symmetry_template) = true;
 
+  // inherited from GenericPowerSensorInput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // ID of the measured object
+  optional int32 measured_object = 2;
+
+  // type of measured terminal
+  optional MeasuredTerminalType measured_terminal_type = 3;
+
+  // sigma of error margin of apparent power measurement
+  optional double power_sigma = 4;
+
+  // own attributes:
+
   // measured active/reactive power
-  repeated double p_measured = 1 [(pgm.cpp_type) = "RealValue<sym>"];
-  repeated double q_measured = 2 [(pgm.cpp_type) = "RealValue<sym>"];
+  optional double p_measured = 5 [(pgm.cpp_type) = "RealValue<sym>"];
+  optional double q_measured = 6 [(pgm.cpp_type) = "RealValue<sym>"];
 
   // sigma of error margin of active/reactive power measurement
-  repeated double p_sigma = 3 [(pgm.cpp_type) = "RealValue<sym>"];
-  repeated double q_sigma = 4 [(pgm.cpp_type) = "RealValue<sym>"];
+  optional double p_sigma = 7 [(pgm.cpp_type) = "RealValue<sym>"];
+  optional double q_sigma = 8 [(pgm.cpp_type) = "RealValue<sym>"];
+}
+
+message AsymPowerSensorInput {
+  option (pgm.base) = "GenericPowerSensorInput";
+  option (pgm.symmetry_template) = true;
+
+  // inherited from GenericPowerSensorInput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // ID of the measured object
+  optional int32 measured_object = 2;
+
+  // type of measured terminal
+  optional MeasuredTerminalType measured_terminal_type = 3;
+
+  // sigma of error margin of apparent power measurement
+  optional double power_sigma = 4;
+
+  // own attributes:
+
+  // measured active/reactive power
+  ThreePhase p_measured = 5;
+  ThreePhase q_measured = 6;
+
+  // sigma of error margin of active/reactive power measurement
+  ThreePhase p_sigma = 7;
+  ThreePhase q_sigma = 8;
 }
 
 message FaultInput {
   option (pgm.base) = "BaseInput";
 
+  // inherited from BaseInput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // own attributes:
+
   // whether the appliance is connected
-  bool status = 1;
+  optional bool status = 2;
 
   // type of the fault
-  FaultType fault_type = 2;
+  optional FaultType fault_type = 3;
 
   // phase(s) of the fault
-  FaultPhase fault_phase = 3;
+  optional FaultPhase fault_phase = 4;
 
   // ID of the faulty object
-  int32 fault_object = 4;
+  optional int32 fault_object = 5;
 
   // short circuit impedance
-  double r_f = 5;
-  double x_f = 6;
+  optional double r_f = 6;
+  optional double x_f = 7;
 }
 
 message RegulatorInput {
   option (pgm.base) = "BaseInput";
 
+  // inherited from BaseInput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // own attributes:
+
   // ID of the regulated object
-  int32 regulated_object = 1;
+  optional int32 regulated_object = 2;
 
   // regulator enabled
-  bool status = 2;
+  optional bool status = 3;
 }
 
 message TransformerTapRegulatorInput {
   option (pgm.base) = "RegulatorInput";
 
+  // inherited from RegulatorInput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // ID of the regulated object
+  optional int32 regulated_object = 2;
+
+  // regulator enabled
+  optional bool status = 3;
+
+  // own attributes:
+
   // control side of the (three winding) transformer
-  ControlSide control_side = 1;
+  optional ControlSide control_side = 4;
 
   // voltage setpoint
-  double u_set = 2;
+  optional double u_set = 5;
 
   // voltage bandwidth
-  double u_band = 3;
+  optional double u_band = 6;
 
   // line drop compensation resistance
-  double line_drop_compensation_r = 4;
+  optional double line_drop_compensation_r = 7;
 
   // line drop compensation reactance
-  double line_drop_compensation_x = 5;
+  optional double line_drop_compensation_x = 8;
 }
 
 message VoltageRegulatorInput {
   option (pgm.base) = "RegulatorInput";
 
+  // inherited from RegulatorInput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // ID of the regulated object
+  optional int32 regulated_object = 2;
+
+  // regulator enabled
+  optional bool status = 3;
+
+  // own attributes:
+
   // reference voltage
-  double u_ref = 1;
+  optional double u_ref = 4;
 
   // reactive power limits
-  double q_min = 2;
-  double q_max = 3;
+  optional double q_min = 5;
+  optional double q_max = 6;
 }
 
 message GenericCurrentSensorInput {
   option (pgm.base) = "SensorInput";
 
+  // inherited from SensorInput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // ID of the measured object
+  optional int32 measured_object = 2;
+
+  // own attributes:
+
   // type of measured terminal
-  MeasuredTerminalType measured_terminal_type = 1;
+  optional MeasuredTerminalType measured_terminal_type = 3;
 
   // type of angle measurement
-  AngleMeasurementType angle_measurement_type = 2;
+  optional AngleMeasurementType angle_measurement_type = 4;
 
   // sigma of error margin of current (angle) measurement
-  double i_sigma = 3;
-  double i_angle_sigma = 4;
+  optional double i_sigma = 5;
+  optional double i_angle_sigma = 6;
 }
 
-message CurrentSensorInput {
+message SymCurrentSensorInput {
   option (pgm.base) = "GenericCurrentSensorInput";
   option (pgm.symmetry_template) = true;
 
+  // inherited from GenericCurrentSensorInput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // ID of the measured object
+  optional int32 measured_object = 2;
+
+  // type of measured terminal
+  optional MeasuredTerminalType measured_terminal_type = 3;
+
+  // type of angle measurement
+  optional AngleMeasurementType angle_measurement_type = 4;
+
+  // sigma of error margin of current (angle) measurement
+  optional double i_sigma = 5;
+  optional double i_angle_sigma = 6;
+
+  // own attributes:
+
   // measured current and current angle
-  repeated double i_measured = 1 [(pgm.cpp_type) = "RealValue<sym>"];
-  repeated double i_angle_measured = 2 [(pgm.cpp_type) = "RealValue<sym>"];
+  optional double i_measured = 7 [(pgm.cpp_type) = "RealValue<sym>"];
+  optional double i_angle_measured = 8 [(pgm.cpp_type) = "RealValue<sym>"];
+}
+
+message AsymCurrentSensorInput {
+  option (pgm.base) = "GenericCurrentSensorInput";
+  option (pgm.symmetry_template) = true;
+
+  // inherited from GenericCurrentSensorInput:
+
+  // ID of the object
+  int32 id = 1;
+
+  // ID of the measured object
+  optional int32 measured_object = 2;
+
+  // type of measured terminal
+  optional MeasuredTerminalType measured_terminal_type = 3;
+
+  // type of angle measurement
+  optional AngleMeasurementType angle_measurement_type = 4;
+
+  // sigma of error margin of current (angle) measurement
+  optional double i_sigma = 5;
+  optional double i_angle_sigma = 6;
+
+  // own attributes:
+
+  // measured current and current angle
+  ThreePhase i_measured = 7;
+  ThreePhase i_angle_measured = 8;
 }
