@@ -6,6 +6,8 @@
 # gen-sqlddl) do not resolve typeof and would otherwise not know the type.
 #
 # The enumerations of the C++ core (WindingType, LoadGenType, ...) are LinkML enums, see enums.yaml.
+#
+# ThreePhase is a class with annotation cpp_type: a value of three doubles that an attribute can have as range.
 
 id: https://github.com/PowerGridModel/power-grid-model/schema/types
 name: power_grid_model_types
@@ -13,7 +15,8 @@ title: Attribute types
 description: >-
   The types of the attributes of the attribute classes. Each type is a LinkML type (typeof) for the generic
   generators, plus the exact C++ spelling in the power-grid-model core (annotation cpp_type), which is what the
-  generated C++ code uses. Attributes of LinkML's built-in type double are a C++ double.
+  generated C++ code uses. Attributes of LinkML's built-in type double are a C++ double. The value class ThreePhase
+  is the three-phase value (C++ RealValue<asymmetric_t>).
 prefixes:
   linkml: https://w3id.org/linkml/
   pgm: https://github.com/PowerGridModel/power-grid-model/schema/
@@ -59,14 +62,28 @@ types:
     uri: xsd:double
     description: >-
       Real value that depends on the symmetry of the calculation: one double for symmetric calculations, and one
-      double per phase (3) for asymmetric calculations. Only used in classes that are templated on the symmetry.
+      double per phase (3) for asymmetric calculations. Only used in classes that are templated on the symmetry; their
+      asymmetric variants (annotation asymmetric_variant_of) have ThreePhase instead.
     annotations:
       cpp_type: RealValue<sym>
 
-  AsymRealValue:
-    typeof: double
-    base: float
-    uri: xsd:double
-    description: One double per phase (3), regardless of the symmetry of the calculation.
+classes:
+  ThreePhase:
+    description: >-
+      One double per phase (3), regardless of the symmetry of the calculation. A class rather than a type, so that
+      LinkML's own generators (gen-java, ...) give it three values.
     annotations:
       cpp_type: RealValue<asymmetric_t>
+    attributes:
+      a:
+        range: double
+        required: true
+        description: The value of phase a.
+      b:
+        range: double
+        required: true
+        description: The value of phase b.
+      c:
+        range: double
+        required: true
+        description: The value of phase c.

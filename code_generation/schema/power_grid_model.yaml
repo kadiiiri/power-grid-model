@@ -11,7 +11,12 @@
 #   * annotation is_template: true marks an attribute class or dataset that is templated on the symmetry
 #     (C++ symmetric_t / asymmetric_t; sym_ / asym_ datasets);
 #   * annotation cpp_type of a type is its C++ spelling (types.yaml); an attribute whose range is a type based on
-#     boolean (IntSBoolean) is an IntS in C++ and a boolean in languages that have one;
+#     boolean (IntSBoolean) is an IntS in C++ and a boolean in languages that have one; the value class ThreePhase
+#     (types.yaml) is the three-phase value, RealValue<asymmetric_t>;
+#   * annotation asymmetric_variant_of: the class (or dataset) is the asymmetric form of a templated one, with ThreePhase
+#     instead of RealValue, for LinkML's own generators (see NATIVE_JAVA.md); the frontend checks that it repeats the
+#     templated class and leaves it out of the generated code, which uses the templated class;
+#   * required: true marks the attributes that always have a value (id, and the output attributes);
 #   * the enums with annotation underlying_type are the enumerations of the C++ core that attributes use as range
 #     (enums.yaml); the annotation value of a permissible value is its C++ value;
 #   * annotations of the error codes: see error_codes.yaml.

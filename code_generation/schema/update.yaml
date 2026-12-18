@@ -28,6 +28,7 @@ classes:
     attributes:
       id:
         range: ID
+        required: true
         description: ID of the object
 
   BranchUpdate:
@@ -92,6 +93,21 @@ classes:
         range: RealValue
         description: specified active/reactive power
 
+  AsymLoadGenUpdate:
+    is_a: ApplianceUpdate
+    in_subset: [update]
+    description: >-
+      LoadGenUpdate with ThreePhase instead of RealValue, for LinkML's own generators, which have no templates.
+    annotations:
+      asymmetric_variant_of: LoadGenUpdate
+    attributes:
+      p_specified:
+        range: ThreePhase
+        description: specified active/reactive power
+      q_specified:
+        range: ThreePhase
+        description: specified active/reactive power
+
   SourceUpdate:
     is_a: ApplianceUpdate
     in_subset: [update]
@@ -145,6 +161,24 @@ classes:
         range: RealValue
         description: measured voltage magnitude and angle
 
+  AsymVoltageSensorUpdate:
+    is_a: BaseUpdate
+    in_subset: [update]
+    description: >-
+      VoltageSensorUpdate with ThreePhase instead of RealValue, for LinkML's own generators, which have no templates.
+    annotations:
+      asymmetric_variant_of: VoltageSensorUpdate
+    attributes:
+      u_sigma:
+        range: double
+        description: sigma of error margin of voltage measurement
+      u_measured:
+        range: ThreePhase
+        description: measured voltage magnitude and angle
+      u_angle_measured:
+        range: ThreePhase
+        description: measured voltage magnitude and angle
+
   PowerSensorUpdate:
     is_a: BaseUpdate
     in_subset: [update]
@@ -165,6 +199,30 @@ classes:
         description: sigma of error margin of active/reactive power measurement
       q_sigma:
         range: RealValue
+        description: sigma of error margin of active/reactive power measurement
+
+  AsymPowerSensorUpdate:
+    is_a: BaseUpdate
+    in_subset: [update]
+    description: >-
+      PowerSensorUpdate with ThreePhase instead of RealValue, for LinkML's own generators, which have no templates.
+    annotations:
+      asymmetric_variant_of: PowerSensorUpdate
+    attributes:
+      power_sigma:
+        range: double
+        description: sigma of error margin of power measurement
+      p_measured:
+        range: ThreePhase
+        description: measured active/reactive power
+      q_measured:
+        range: ThreePhase
+        description: measured active/reactive power
+      p_sigma:
+        range: ThreePhase
+        description: sigma of error margin of active/reactive power measurement
+      q_sigma:
+        range: ThreePhase
         description: sigma of error margin of active/reactive power measurement
 
   FaultUpdate:
@@ -246,4 +304,25 @@ classes:
         description: measured current and current angle
       i_angle_measured:
         range: RealValue
+        description: measured current and current angle
+
+  AsymCurrentSensorUpdate:
+    is_a: BaseUpdate
+    in_subset: [update]
+    description: >-
+      CurrentSensorUpdate with ThreePhase instead of RealValue, for LinkML's own generators, which have no templates.
+    annotations:
+      asymmetric_variant_of: CurrentSensorUpdate
+    attributes:
+      i_sigma:
+        range: double
+        description: sigma of error margin of current (angle) measurement
+      i_angle_sigma:
+        range: double
+        description: sigma of error margin of current (angle) measurement
+      i_measured:
+        range: ThreePhase
+        description: measured current and current angle
+      i_angle_measured:
+        range: ThreePhase
         description: measured current and current angle

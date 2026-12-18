@@ -42,9 +42,9 @@ Edit the schema, run `code_gen.py` and commit the regenerated files. Check the s
 | File in `code_generation/schema/` | Contents |
 | --- | --- |
 | `power_grid_model.yaml` | entry point: imports the others, documents the conventions |
-| `types.yaml` | the C++ attribute types as LinkML types (`cpp_type` annotation) |
+| `types.yaml` | the C++ attribute types as LinkML types (`cpp_type` annotation), and the value class `ThreePhase` |
 | `enums.yaml` | enums used as attribute type, with the C++ value as annotation `value` |
-| `input.yaml`, `update.yaml`, `output.yaml` | attribute classes (`is_a`, inline `attributes`) |
+| `input.yaml`, `update.yaml`, `output.yaml` | attribute classes (`is_a`, inline `attributes`), and their asymmetric variants (`asymmetric_variant_of`) |
 | `datasets.yaml` | datasets: classes whose attributes are the components |
 | `error_codes.yaml` | enum `ErrorCode` and the exception mappings (enum `CoreException`) |
 
@@ -82,4 +82,4 @@ Edit the schema, run `code_gen.py` and commit the regenerated files. Check the s
 | Datasets, deprecated components | `dataset_definitions.json`, `deprecated` field | classes in `datasets.yaml`, multivalued attributes, LinkML's `deprecated:` |
 | Error codes, exception mappings | `error_codes.json` | enum `ErrorCode` (`is_a` = base type), enum `CoreException` |
 | Checked when the schema is read | error code hierarchy (`code_gen.py`) | LinkML: references to classes, types and enums; the frontend: annotations; `model.py`: hierarchy, base classes, symmetry |
-| The tool's own generators (`--native`) | none | cpp, doc, go, java, json-schema, protobuf, python, rust, typescript (serialization-style classes; `doc` is useful) |
+| The tool's own generators (`--native`) | none | cpp, doc, go, java, json-schema, protobuf, python, rust, typescript (serialization-style classes; `doc` is useful; Java: see [NATIVE_JAVA.md](NATIVE_JAVA.md)) |

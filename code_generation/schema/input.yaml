@@ -28,6 +28,7 @@ classes:
     attributes:
       id:
         range: ID
+        required: true
         description: ID of the object
 
   NodeInput:
@@ -489,6 +490,21 @@ classes:
         range: RealValue
         description: specified active/reactive power
 
+  AsymLoadGenInput:
+    is_a: GenericLoadGenInput
+    in_subset: [input]
+    description: >-
+      LoadGenInput with ThreePhase instead of RealValue, for LinkML's own generators, which have no templates.
+    annotations:
+      asymmetric_variant_of: LoadGenInput
+    attributes:
+      p_specified:
+        range: ThreePhase
+        description: specified active/reactive power
+      q_specified:
+        range: ThreePhase
+        description: specified active/reactive power
+
   ShuntInput:
     is_a: ApplianceInput
     in_subset: [input]
@@ -547,6 +563,21 @@ classes:
         range: RealValue
         description: measured voltage magnitude and angle
 
+  AsymVoltageSensorInput:
+    is_a: GenericVoltageSensorInput
+    in_subset: [input]
+    description: >-
+      VoltageSensorInput with ThreePhase instead of RealValue, for LinkML's own generators, which have no templates.
+    annotations:
+      asymmetric_variant_of: VoltageSensorInput
+    attributes:
+      u_measured:
+        range: ThreePhase
+        description: measured voltage magnitude and angle
+      u_angle_measured:
+        range: ThreePhase
+        description: measured voltage magnitude and angle
+
   GenericPowerSensorInput:
     is_a: SensorInput
     in_subset: [input]
@@ -575,6 +606,27 @@ classes:
         description: sigma of error margin of active/reactive power measurement
       q_sigma:
         range: RealValue
+        description: sigma of error margin of active/reactive power measurement
+
+  AsymPowerSensorInput:
+    is_a: GenericPowerSensorInput
+    in_subset: [input]
+    description: >-
+      PowerSensorInput with ThreePhase instead of RealValue, for LinkML's own generators, which have no templates.
+    annotations:
+      asymmetric_variant_of: PowerSensorInput
+    attributes:
+      p_measured:
+        range: ThreePhase
+        description: measured active/reactive power
+      q_measured:
+        range: ThreePhase
+        description: measured active/reactive power
+      p_sigma:
+        range: ThreePhase
+        description: sigma of error margin of active/reactive power measurement
+      q_sigma:
+        range: ThreePhase
         description: sigma of error margin of active/reactive power measurement
 
   FaultInput:
@@ -673,4 +725,19 @@ classes:
         description: measured current and current angle
       i_angle_measured:
         range: RealValue
+        description: measured current and current angle
+
+  AsymCurrentSensorInput:
+    is_a: GenericCurrentSensorInput
+    in_subset: [input]
+    description: >-
+      CurrentSensorInput with ThreePhase instead of RealValue, for LinkML's own generators, which have no templates.
+    annotations:
+      asymmetric_variant_of: CurrentSensorInput
+    attributes:
+      i_measured:
+        range: ThreePhase
+        description: measured current and current angle
+      i_angle_measured:
+        range: ThreePhase
         description: measured current and current angle

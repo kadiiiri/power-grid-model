@@ -60,10 +60,10 @@ classes:
         range: LoadGenInput
         multivalued: true
       asym_load:
-        range: LoadGenInput
+        range: AsymLoadGenInput
         multivalued: true
       asym_gen:
-        range: LoadGenInput
+        range: AsymLoadGenInput
         multivalued: true
       voltage_regulator:
         range: VoltageRegulatorInput
@@ -78,19 +78,19 @@ classes:
         range: VoltageSensorInput
         multivalued: true
       asym_voltage_sensor:
-        range: VoltageSensorInput
+        range: AsymVoltageSensorInput
         multivalued: true
       sym_power_sensor:
         range: PowerSensorInput
         multivalued: true
       asym_power_sensor:
-        range: PowerSensorInput
+        range: AsymPowerSensorInput
         multivalued: true
       sym_current_sensor:
         range: CurrentSensorInput
         multivalued: true
       asym_current_sensor:
-        range: CurrentSensorInput
+        range: AsymCurrentSensorInput
         multivalued: true
       fault:
         range: FaultInput
@@ -172,6 +172,84 @@ classes:
         multivalued: true
         deprecated: Kept for backward compatibility only; to be removed in power-grid-model v2.
 
+  AsymOutputDataset:
+    is_a: Dataset
+    description: >-
+      The asymmetric output (asym_output) for LinkML's own generators, which have no templates: OutputDataset
+      with the asymmetric variants of the templated classes. The generated code of power-grid-model uses
+      OutputDataset.
+    annotations:
+      asymmetric_variant_of: OutputDataset
+    attributes:
+      node:
+        range: AsymNodeOutput
+        multivalued: true
+      line:
+        range: AsymBranchOutput
+        multivalued: true
+      link:
+        range: AsymBranchOutput
+        multivalued: true
+      transformer:
+        range: AsymBranchOutput
+        multivalued: true
+      generic_branch:
+        range: AsymBranchOutput
+        multivalued: true
+      asym_line:
+        range: AsymBranchOutput
+        multivalued: true
+      transformer_tap_regulator:
+        range: TransformerTapRegulatorOutput
+        multivalued: true
+      three_winding_transformer:
+        range: AsymBranch3Output
+        multivalued: true
+      sym_load:
+        range: AsymApplianceOutput
+        multivalued: true
+      sym_gen:
+        range: AsymApplianceOutput
+        multivalued: true
+      asym_load:
+        range: AsymApplianceOutput
+        multivalued: true
+      asym_gen:
+        range: AsymApplianceOutput
+        multivalued: true
+      shunt:
+        range: AsymApplianceOutput
+        multivalued: true
+      source:
+        range: AsymApplianceOutput
+        multivalued: true
+      voltage_regulator:
+        range: VoltageRegulatorOutput
+        multivalued: true
+      sym_voltage_sensor:
+        range: AsymVoltageSensorOutput
+        multivalued: true
+      asym_voltage_sensor:
+        range: AsymVoltageSensorOutput
+        multivalued: true
+      sym_power_sensor:
+        range: AsymPowerSensorOutput
+        multivalued: true
+      asym_power_sensor:
+        range: AsymPowerSensorOutput
+        multivalued: true
+      sym_current_sensor:
+        range: AsymCurrentSensorOutput
+        multivalued: true
+      asym_current_sensor:
+        range: AsymCurrentSensorOutput
+        multivalued: true
+      fault:
+        range: FaultOutput
+        multivalued: true
+        deprecated: Kept for backward compatibility only; to be removed in power-grid-model v2.
+
+
   UpdateDataset:
     is_a: Dataset
     description: Update data, e.g. the changes to the input data per scenario of a batch calculation.
@@ -204,10 +282,10 @@ classes:
         range: LoadGenUpdate
         multivalued: true
       asym_load:
-        range: LoadGenUpdate
+        range: AsymLoadGenUpdate
         multivalued: true
       asym_gen:
-        range: LoadGenUpdate
+        range: AsymLoadGenUpdate
         multivalued: true
       voltage_regulator:
         range: VoltageRegulatorUpdate
@@ -222,19 +300,19 @@ classes:
         range: VoltageSensorUpdate
         multivalued: true
       asym_voltage_sensor:
-        range: VoltageSensorUpdate
+        range: AsymVoltageSensorUpdate
         multivalued: true
       sym_power_sensor:
         range: PowerSensorUpdate
         multivalued: true
       asym_power_sensor:
-        range: PowerSensorUpdate
+        range: AsymPowerSensorUpdate
         multivalued: true
       sym_current_sensor:
         range: CurrentSensorUpdate
         multivalued: true
       asym_current_sensor:
-        range: CurrentSensorUpdate
+        range: AsymCurrentSensorUpdate
         multivalued: true
       fault:
         range: FaultUpdate
